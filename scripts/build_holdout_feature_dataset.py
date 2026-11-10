@@ -4,16 +4,19 @@ its own trial (num_win_label_moveforward), then re-split by excluding
 one or more values from one or more grouping columns (subject/shape/
 bandwidth/direction) -- a window is TEST if it matches ANY held-out
 criterion (union across columns/values), instead of the original random
-per-class draw. Output has the same columns as the input, so train_
+per-class draw. Train rows are then filtered by train_rows; test keeps
+every row. Output has the same columns as the input, so train_
 logistic_regression.py (or any other training script) can point
 read_train_csv/read_test_csv at it unchanged.
 
 Inputs (exact filenames in User Settings, read_*_csv):
-- one feature train/test CSV pair (e.g. features_all_{train,test}_W_1s.csv)
+- one feature train/test CSV pair
+  (e.g. features_all_{train,test}_W_1s_step_0p1s_lead_0s.csv)
 
 Outputs (exact filenames in User Settings, write_*_csv):
 - write_train_csv, write_test_csv -- same columns as the input, split by
-  held_out_criteria instead of by random draw
+  held_out_criteria instead of by random draw; train filtered by
+  train_rows
 
 Depends on:
 - build_modality_feature_datasets.py (writes the read_*_csv files)
@@ -35,16 +38,17 @@ PROCESSED_DATA_DIRECTORY = PROJECT_ROOT / "data" / "processed_data"
 # original split was a random balanced draw, NOT grouped by subject/
 # shape/bandwidth/direction (the same subject can appear in both), so
 # it must be re-pooled before splitting by group membership.
-read_train_csv = "features_all_train_W_1s.csv"
-read_test_csv = "features_all_test_W_1s.csv"
+read_train_csv = "features_all_train_W_1s_step_0p1s_lead_0s.csv"
+read_test_csv = "features_all_test_W_1s_step_0p1s_lead_0s.csv"
 
 # TODO explicit output filenames (data/processed_data/) -- point
 # train_logistic_regression.py's read_train_csv/read_test_csv at these.
-# Rename these yourself when held_out_criteria changes below, so a
-# new holdout run doesn't silently overwrite a previous one (no
-# auto-generated tag in the filename, per this project's convention).
-write_train_csv = "features_all_train_held_out_ellipse_shape_and_s11_1win_ahead_W_1s.csv"
-write_test_csv = "features_all_test_held_out_ellipse_shape_and_s11_1win_ahead_W_1s.csv"
+# Rename these yourself when held_out_criteria or train_rows changes
+# below, so a new holdout run doesn't silently overwrite a previous one
+# (no auto-generated tag in the filename, per this project's convention).
+# The test file does not depend on train_rows, so it has no rule tag.
+write_train_csv = "features_all_train_held_out_pear_shape_and_s14_baseline_W_1s_step_0p1s_lead_0s.csv"
+write_test_csv = "features_all_test_held_out_pear_shape_and_s14_W_1s_step_0p1s_lead_0s.csv"
 
 # TODO one or more {column: values} criteria to hold out -- a window is
 # TEST if it matches ANY criterion (union across columns AND across
@@ -64,9 +68,14 @@ write_test_csv = "features_all_test_held_out_ellipse_shape_and_s11_1win_ahead_W_
 #   "bandwidth" ->  "narrow", "wide"
 #   "direction" ->  "clockwise", "counter_clockwise"
 held_out_criteria = {
-    "subject": [11],
     "shape": ["ellipse"],
+    "subject": [14]
 }
+
+# TODO which non-held-out rows may become TRAIN rows (test keeps all):
+# "new" = drop target_near_change rows; "baseline" = window_is_pure rows
+# only (the old rule). Rename write_train_csv when you change this.
+train_rows = "baseline"
 
 # TODO shift every window's label forward by this many windows within
 # its own trial (subject+bandwidth+shape+direction) -- window i's
@@ -75,7 +84,9 @@ held_out_criteria = {
 # label change instead of reading off the current one. 0 = no shift
 # (unchanged behavior). A trial's last N windows have no later window
 # in the same trial and are dropped. [count, windows], must be >= 0.
-num_win_label_moveforward = 1
+# Keep 0 for the 0.1 s-step files (1 window = 0.1 s there); set a lead
+# with label_lead_s in build_modality_feature_datasets.py instead.
+num_win_label_moveforward = 0
 
 # TODO after excluding held_out_criteria, draw a class-balanced TRAINING
 # set from what's left (matches build_modality_feature_datasets.py's
@@ -170,6 +181,13 @@ def main() -> None:
     print(f"\nHeld out {held_out_criteria}: "
           f"{len(test_table)} windows -> test.")
     print(f"Remaining: {len(remaining_table)} windows available for train.")
+
+    # Train-row rule; the test table keeps every row.
+    keep_row = {"new": ~remaining_table["target_near_change"],
+                "baseline": remaining_table["window_is_pure"]}[train_rows]
+    remaining_table = remaining_table[keep_row].reset_index(drop=True)
+    print(f"train_rows='{train_rows}': {len(remaining_table)} of "
+          f"{len(keep_row)} remaining windows kept for train.")
 
     if balance_train_classes:
         class_counts = remaining_table[target_column].value_counts()

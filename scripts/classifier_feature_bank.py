@@ -2366,7 +2366,9 @@ def joint_gaze_ee_velocity_cosine(
     docstring for why the gaze bank can't share this one directly)."""
     synced = synchronize_robot_onto_gaze(
         Gx, Gy, Gt, Px, Py, Pt, Vx, Vy, Fx, Fy, Wmag, Vcx, Vcy)
-    gaze_motion = calculate_robot_motion(
+    # Gaze has no measured velocity: differentiate position, as the gaze
+    # bank does (calculate_robot_motion would read position as velocity).
+    gaze_motion = calculate_planar_motion(
         synced["gaze_x"], synced["gaze_y"], synced["time_s"])
 
     speed_product = gaze_motion["speed"] * synced["speed"]
@@ -2584,7 +2586,7 @@ def build_joint_feature_bank(
         """
         synced = synchronize_robot_onto_gaze(
             Gx, Gy, Gt, Px, Py, Pt, Vx, Vy, Fx, Fy, Wmag, Vcx, Vcy)
-        gaze_motion = calculate_robot_motion(
+        gaze_motion = calculate_planar_motion(
             synced["gaze_x"], synced["gaze_y"], synced["time_s"])
         return pearson_correlation(gaze_motion["speed"], synced["speed"])
     add("gaze_ee_speed_correlation", _gaze_ee_speed_correlation)
@@ -2607,7 +2609,7 @@ def build_joint_feature_bank(
         """
         synced = synchronize_robot_onto_gaze(
             Gx, Gy, Gt, Px, Py, Pt, Vx, Vy, Fx, Fy, Wmag, Vcx, Vcy)
-        gaze_motion = calculate_robot_motion(
+        gaze_motion = calculate_planar_motion(
             synced["gaze_x"], synced["gaze_y"], synced["time_s"])
         return safe_ratio(
             safe_mean(gaze_motion["speed"]), safe_mean(synced["speed"]))
@@ -2712,7 +2714,7 @@ def build_joint_feature_bank(
         """
         synced = synchronize_robot_onto_gaze(
             Gx, Gy, Gt, Px, Py, Pt, Vx, Vy, Fx, Fy, Wmag, Vcx, Vcy)
-        gaze_motion = calculate_robot_motion(
+        gaze_motion = calculate_planar_motion(
             synced["gaze_x"], synced["gaze_y"], synced["time_s"])
         return pearson_correlation(
             gaze_motion["speed"], np.abs(synced["curvature"]))
@@ -2824,7 +2826,7 @@ def build_joint_feature_bank(
         """
         synced = synchronize_robot_onto_gaze(
             Gx, Gy, Gt, Px, Py, Pt, Vx, Vy, Fx, Fy, Wmag, Vcx, Vcy)
-        gaze_motion = calculate_robot_motion(
+        gaze_motion = calculate_planar_motion(
             synced["gaze_x"], synced["gaze_y"], synced["time_s"])
         return pearson_correlation(
             gaze_motion["speed"], synced["force_magnitude"])
@@ -2881,7 +2883,7 @@ def build_joint_feature_bank(
         """
         synced = synchronize_robot_onto_gaze(
             Gx, Gy, Gt, Px, Py, Pt, Vx, Vy, Fx, Fy, Wmag, Vcx, Vcy)
-        gaze_motion = calculate_robot_motion(
+        gaze_motion = calculate_planar_motion(
             synced["gaze_x"], synced["gaze_y"], synced["time_s"])
         return pearson_correlation(
             gaze_motion["speed"], synced["angular_speed"])
@@ -2912,7 +2914,7 @@ def build_joint_feature_bank(
         """
         synced = synchronize_robot_onto_gaze(
             Gx, Gy, Gt, Px, Py, Pt, Vx, Vy, Fx, Fy, Wmag, Vcx, Vcy)
-        gaze_motion = calculate_robot_motion(
+        gaze_motion = calculate_planar_motion(
             synced["gaze_x"], synced["gaze_y"], synced["time_s"])
         return pearson_correlation(
             gaze_motion["speed"], synced["tracking_error"])

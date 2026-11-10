@@ -17,7 +17,11 @@ Inputs:
   glob + regex + filename templates.
 
 Outputs (exact filenames in User Settings, write_*_csv):
-- 8 feature CSVs: features_{robot,gaze,joint,all}_{train,test}.csv
+- 8 feature CSVs: features_{robot,gaze,joint,all}_{train,test}.csv,
+  one row per window: trial_class_label = hand label at window end +
+  label_lead_s; target_near_change and window_is_pure are flags for
+  build_holdout_feature_dataset.py to filter on; feature columns =
+  features_to_compute (every feature if empty)
 - data/processed_data/feature_cache/<output_dataset_name>_
   <fingerprint>/ (per-trial cache; inherently dynamic, self-
   invalidating on any feature-affecting setting change)
@@ -73,14 +77,14 @@ chen_manual_directions = ("clockwise", "counter_clockwise")
 # the exact file this script writes is always visible here. Change
 # these (not dataset_name above) when you change window_size_s/
 # window_step_s below, so the new run doesn't overwrite today's CSVs.
-write_robot_train_csv = "features_robot_train_W_1s.csv"
-write_robot_test_csv = "features_robot_test_W_1s.csv"
-write_gaze_train_csv = "features_gaze_train_W_1s.csv"
-write_gaze_test_csv = "features_gaze_test_W_1s.csv"
-write_joint_train_csv = "features_joint_train_W_1s.csv"
-write_joint_test_csv = "features_joint_test_W_1s.csv"
-write_all_train_csv = "features_all_train_W_1s.csv"
-write_all_test_csv = "features_all_test_W_1s.csv"
+write_robot_train_csv = "features_robot_train_W_0p5s_step_0p1s_lead_0s.csv"
+write_robot_test_csv = "features_robot_test_W_0p5s_step_0p1s_lead_0s.csv"
+write_gaze_train_csv = "features_gaze_train_W_0p5s_step_0p1s_lead_0s.csv"
+write_gaze_test_csv = "features_gaze_test_W_0p5s_step_0p1s_lead_0s.csv"
+write_joint_train_csv = "features_joint_train_W_0p5s_step_0p1s_lead_0s.csv"
+write_joint_test_csv = "features_joint_test_W_0p5s_step_0p1s_lead_0s.csv"
+write_all_train_csv = "features_all_train_W_0p5s_step_0p1s_lead_0s.csv"
+write_all_test_csv = "features_all_test_W_0p5s_step_0p1s_lead_0s.csv"
 
 # TODO chen_manual INPUT filename PATTERNS -- one robot/gaze/
 # calibration file PER TRIAL (chen_manual_subjects x _bandwidths x
@@ -96,11 +100,11 @@ chen_manual_calibration_json_pattern = (
 # TODO display/bookkeeping label only -- feature_cache/ subdirectory
 # prefix and a field in the run manifest JSON. NOT used to build any of
 # the explicit read/write filenames above or below.
-output_dataset_name = "W_1s"
+output_dataset_name = "W_0p5s_step_0p1s_lead_0s"
 
 # TODO --- Windowing ---
-window_size_s = 1.0
-window_step_s = 1.0  # overlap_fraction = 1 - (window_step_s / window_size_s)
+window_size_s = 0.5  # online: set the controller's classifier_window_s too
+window_step_s = 0.1  # 0.1 = the controller's 10 Hz classifier update
 minimum_gaze_samples = 6
 minimum_robot_samples = 10
 
@@ -111,6 +115,15 @@ minimum_robot_samples = 10
 # is thresholded damping, a deterministic function of force -- gaze-
 # only is the honest test there.
 modalities_to_build = ("robot", "gaze", "joint", "all")
+
+# TODO compute only these features (names as in the "all" table: bank
+# prefix + name); () = all ~250, much slower. Default: the model's 4
+# features + the 2 position columns train_logistic_regression.py plots.
+features_to_compute = (
+    "gaze_gaze_path_efficiency", "gaze_p90_gaze_ee_distance",
+    "robot_direction_concentration", "robot_std_curvature",
+    "robot_mean_position_x", "robot_mean_position_y",
+)
 
 # TODO robot CSV stems (filename, no extension) to skip regardless of
 # dataset -- trials flagged as unreliable during the calibration audit
@@ -147,8 +160,15 @@ write_paths = {
 }
 
 # --- Ground-truth class label ---
-# TODO drop windows within this margin [s] of a label change. 1.5 suited
-# the pilot set's long scripted blocks; Otsu labels flip far more often
+# TODO window label = hand label at window end + label_lead_s [s], >= 0.
+# 0 = the label "now" (what the controller needs); > 0 = predict ahead.
+label_lead_s = 0.0
+# TODO flag windows whose target time is within this [s] of a label
+# change (target_near_change); stage 2 drops them from train only.
+target_margin_s = 0.2
+# TODO old rule, now only sets window_is_pure (the baseline): one label
+# and no sample within this margin [s] after a change. 1.5 suited the
+# pilot set's long scripted blocks; Otsu labels flip far more often
 # (median segment 3.5 s, 36% shorter than 3 s), where 1.5 kept only ~38%
 # of samples on average and 5% on the worst trial.
 transition_margin_s = 0.5
@@ -558,6 +578,33 @@ def compute_robot_sample_is_clean(
 # robot-only can't get more windows than gaze/joint).
 # ======================================================================
 
+def feature_config(workspace_center_xy_m) -> cfb.FeatureConfig:
+    return cfb.FeatureConfig(
+        workspace_center_xy_m=workspace_center_xy_m,
+        workspace_half_extent_m=workspace_half_extent_m,
+        low_speed_threshold_m_s=low_speed_threshold_m_s,
+        high_speed_threshold_m_s=high_speed_threshold_m_s,
+        close_thresholds_m=close_thresholds_m,
+    )
+
+
+def is_wanted(bank: str, name: str) -> bool:
+    """True if features_to_compute is empty or lists bank_name."""
+    return not features_to_compute or f"{bank}_{name}" in features_to_compute
+
+
+def check_features_to_compute() -> None:
+    """Fail fast on a features_to_compute name that no bank defines."""
+    config = feature_config((0.0, 0.0))
+    known = {f"{bank}_{name}" for bank, builder in (
+        ("robot", cfb.build_robot_feature_bank),
+        ("gaze", cfb.build_gaze_feature_bank),
+        ("joint", cfb.build_joint_feature_bank)) for name, _ in builder(config)}
+    known |= {"robot_DSJ", "robot_mean_ee_speed_m_s"}
+    unknown = sorted(set(features_to_compute) - known)
+    if unknown:
+        raise ValueError(f"features_to_compute not in any bank: {unknown}")
+
 def build_windows(streams: dict, trial: dict, modalities) -> dict:
     robot_time_s = streams["robot_time_s"]
     robot_label = streams["robot_label"]
@@ -572,6 +619,7 @@ def build_windows(streams: dict, trial: dict, modalities) -> dict:
 
     robot_sample_is_clean = compute_robot_sample_is_clean(
         robot_time_s, robot_label)
+    change_times_s = robot_time_s[1:][robot_label[1:] != robot_label[:-1]]
 
     analysis_start_s = max(Gt_all.min(), robot_time_s.min()) + edge_trim_s
     analysis_end_s = min(Gt_all.max(), robot_time_s.max()) - edge_trim_s
@@ -583,13 +631,7 @@ def build_windows(streams: dict, trial: dict, modalities) -> dict:
     window_starts = np.arange(
         analysis_start_s, analysis_end_s - window_size_s, window_step_s)
 
-    config = cfb.FeatureConfig(
-        workspace_center_xy_m=streams["coppelia_reference_xy_m"],
-        workspace_half_extent_m=workspace_half_extent_m,
-        low_speed_threshold_m_s=low_speed_threshold_m_s,
-        high_speed_threshold_m_s=high_speed_threshold_m_s,
-        close_thresholds_m=close_thresholds_m,
-    )
+    config = feature_config(streams["coppelia_reference_xy_m"])
     # Only the requested modalities' banks are built, but the window
     # validity gates below still require BOTH gaze and robot data, so a
     # gaze-only run evaluates the exact same windows a three-modality
@@ -601,6 +643,9 @@ def build_windows(streams: dict, trial: dict, modalities) -> dict:
     robot_bank = cfb.build_robot_feature_bank(config) if need_robot else []
     gaze_bank = cfb.build_gaze_feature_bank(config) if need_gaze else []
     joint_bank = cfb.build_joint_feature_bank(config) if need_joint else []
+    robot_bank = [(n, f) for n, f in robot_bank if is_wanted("robot", n)]
+    gaze_bank = [(n, f) for n, f in gaze_bank if is_wanted("gaze", n)]
+    joint_bank = [(n, f) for n, f in joint_bank if is_wanted("joint", n)]
 
     rows = {modality: [] for modality in modalities}
     excluded_too_few_samples = 0
@@ -628,14 +673,21 @@ def build_windows(streams: dict, trial: dict, modalities) -> dict:
                 gaze_count < minimum_gaze_samples:
             excluded_too_few_samples += 1
             continue
-        if not np.all(robot_sample_is_clean[robot_in_window]):
+        # Target = label of the last robot sample at or before
+        # window end + label_lead_s; windows may contain a change.
+        target_time_s = window_end_s + label_lead_s
+        target_index = np.searchsorted(
+            robot_time_s, target_time_s, side="right") - 1
+        window_label = str(robot_label[target_index])
+        if target_time_s > robot_time_s[-1] or \
+                window_label not in valid_class_labels:
             excluded_label += 1
             continue
-        unique_labels = np.unique(robot_label[robot_in_window])
-        if unique_labels.size != 1:
-            excluded_label += 1
-            continue
-        window_label = str(unique_labels[0])
+        target_near_change = bool(np.any(
+            np.abs(change_times_s - target_time_s) < target_margin_s))
+        window_is_pure = bool(
+            np.all(robot_sample_is_clean[robot_in_window]) and
+            np.unique(robot_label[robot_in_window]).size == 1)
 
         Gx = Gx_all[gaze_in_window]
         Gy = Gy_all[gaze_in_window]
@@ -660,6 +712,9 @@ def build_windows(streams: dict, trial: dict, modalities) -> dict:
             "window_center_s": 0.5 * (window_start_s + window_end_s),
             "gaze_sample_count": gaze_count,
             "robot_sample_count": robot_count,
+            "target_time_s": target_time_s,
+            "target_near_change": target_near_change,
+            "window_is_pure": window_is_pure,
             "trial_class_label": window_label,
         }
 
@@ -672,10 +727,13 @@ def build_windows(streams: dict, trial: dict, modalities) -> dict:
             for name, feature_fn in robot_bank:
                 robot_features[name] = feature_fn(
                     Px, Py, Pt, Vx, Vy, Fx, Fy, Wmag, Vcx, Vcy)
-            robot_features["DSJ"] = cfb.calculate_planar_dsj(
-                robot_x_m[robot_in_window], robot_y_m[robot_in_window], Pt)
-            robot_features["mean_ee_speed_m_s"] = \
-                cfb.calculate_mean_planar_speed(Px, Py, Pt)
+            if is_wanted("robot", "DSJ"):
+                robot_features["DSJ"] = cfb.calculate_planar_dsj(
+                    robot_x_m[robot_in_window], robot_y_m[robot_in_window],
+                    Pt)
+            if is_wanted("robot", "mean_ee_speed_m_s"):
+                robot_features["mean_ee_speed_m_s"] = \
+                    cfb.calculate_mean_planar_speed(Px, Py, Pt)
 
         gaze_features = {}
         if need_gaze:
@@ -708,7 +766,7 @@ def build_windows(streams: dict, trial: dict, modalities) -> dict:
     print(
         f"  {describe_trial(trial):<38}: {len(window_starts)} candidates, "
         f"{kept_count} kept, {excluded_too_few_samples} "
-        f"too-few-samples, {excluded_label} label/transition")
+        f"too-few-samples, {excluded_label} no Fine/Gross target")
 
     return {name: pd.DataFrame(r) for name, r in rows.items()}
 
@@ -717,6 +775,8 @@ def build_windows(streams: dict, trial: dict, modalities) -> dict:
 # Stage 4: class-balanced train / uneven-by-design test split, decided
 # ONCE by window identity and applied identically to all three modality
 # tables (so "window i" is train/test the same way in every CSV).
+# With overlapping windows this random split leaks near-duplicates; use
+# build_holdout_feature_dataset.py's grouped split instead.
 # ======================================================================
 
 def split_train_test_balanced(feature_tables: dict) -> dict:
@@ -797,6 +857,7 @@ def cache_fingerprint() -> str:
         window_size_s, window_step_s,
         minimum_gaze_samples, minimum_robot_samples,
         transition_margin_s, edge_trim_s, valid_class_labels,
+        label_lead_s, target_margin_s, features_to_compute,
         screen_motion_per_robot_motion, tobii_to_coppelia_axis_sign,
         require_gaze_on_display, require_both_eyes_valid,
         workspace_half_extent_m, low_speed_threshold_m_s,
@@ -861,7 +922,9 @@ def main() -> None:
         print(f"Output: {write_paths[modality]['train']}")
         print(f"Output: {write_paths[modality]['test']}")
     print(f"\nDataset: {dataset_name}   output tag: {output_dataset_name}   "
-          f"modalities: {', '.join(modalities_to_build)}\n")
+          f"modalities: {', '.join(modalities_to_build)}")
+    check_features_to_compute()
+    print(f"Features: {', '.join(features_to_compute) or 'all'}\n")
     trials = discover_trials()
     print(f"Discovered {len(trials)} trials.\n")
     if not trials:
@@ -939,6 +1002,9 @@ def main() -> None:
         "minimum_gaze_samples": minimum_gaze_samples,
         "minimum_robot_samples": minimum_robot_samples,
         "transition_margin_s": transition_margin_s,
+        "label_lead_s": label_lead_s,
+        "target_margin_s": target_margin_s,
+        "features_to_compute": list(features_to_compute),
         "edge_trim_s": edge_trim_s,
         "train_fraction_of_smallest_class": train_fraction_of_smallest_class,
         "random_seed": random_seed,

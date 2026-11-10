@@ -2,7 +2,8 @@
 % Same shape file and offset for both trials, so the position axis is shared.
 % Raw samples, then each controller's damping at every centerline point
 % (median over laps), then damping per lap, then the ROC of the Gated
-% trial's P(Fine) against the geometric fine area.
+% trial's P(Fine) against the geometric fine area, then an animation of the
+% Gated TCP on the shape next to its damping vs x.
 %
 % Inputs:
 %   - data/trial_manifest.csv (one row per trial)
@@ -29,13 +30,17 @@ data_directory = fullfile(script_directory, '..', 'data');
 
 %% User Setting
 manifest_file = fullfile(data_directory, 'trial_manifest.csv');
-raw_data_directory = fullfile(data_directory, 'raw_data', 'test_subjects');
+% raw_data_directory = fullfile(data_directory, 'raw_data', 'test_subjects');
+raw_data_directory = fullfile(data_directory, 'raw_data');
+session_tag = "_no_dir_conc";
 shape_directory = fullfile(data_directory, 'shapes');
 
 subject_id = 14;  % 11, 14 to 23
 shape = "fine_gross";  % ellipse, pear, fine_gross
-bandwidth = "narrow";  % narrow, wide
+bandwidth = "wide";  % narrow, wide
 centerline_spacing_m = 5e-4;  % shape resample spacing / sampling resolution [m]
+animation_step = 10;  % samples per animation frame (500 Hz log: 25 = 50 ms)
+animation_trail_s = 1.0;  % trail drawn behind the current sample [s]
 
 % End User Setting
 %% Main Body
@@ -49,11 +54,15 @@ M = readtable(manifest_file, 'TextType', 'string');
 M = M(M.subject == subject_id & M.shape == shape & M.bandwidth == bandwidth, :);
 chen_row = M(M.controller == "Chen", :);
 gated_row = M(M.controller == "Gated", :);
+chen_row.robot_csv = replace(chen_row.robot_csv, ".csv", session_tag + ".csv");
+gated_row.robot_csv = replace(gated_row.robot_csv, "_on_", session_tag + "_on_");
 
 % Centerline in the CoppeliaSim frame (same shape_obj and offset for both).
-[~, ~, center_xy_m] = read_shape_band_obj( ...
+[outer_xy_m, inner_xy_m, center_xy_m] = read_shape_band_obj( ...
     fullfile(shape_directory, chen_row.shape_obj), centerline_spacing_m);
 center_xy_m = center_xy_m + [chen_row.offset_x, chen_row.offset_y];
+outer_xy_m = outer_xy_m + [chen_row.offset_x, chen_row.offset_y];
+inner_xy_m = inner_xy_m + [chen_row.offset_x, chen_row.offset_y];
 
 fprintf('Reading:\n  %s\n  %s\n', chen_row.robot_csv, gated_row.robot_csv);
 chen = readtable(fullfile(raw_data_directory, chen_row.robot_csv));
@@ -216,3 +225,47 @@ title(sprintf('s%d %s %s, P(Fine) vs fine area, AUC = %.2f', subject_id, ...
     bandwidth, shape, roc_auc), 'Interpreter', 'none');
 legend(["Gated", "chance"])
 grid on;
+
+% Animation, Gated trial, sample by sample. Left: the TCP on the shape band.
+% Right: damping vs x. Blue: the last animation_trail_s; black dot: now.
+% figure('Name', sprintf('damping_animation_s%d_%s_%s', subject_id, ...
+%     bandwidth, shape));
+% subplot(1, 2, 1)
+% plot(outer_xy_m(:,1), outer_xy_m(:,2), 'Color', [0.6 0.6 0.6])
+% hold on
+% plot(inner_xy_m(:,1), inner_xy_m(:,2), 'Color', [0.6 0.6 0.6])
+% plot(center_xy_m(:,1), center_xy_m(:,2), ':', 'Color', [0.6 0.6 0.6])
+% tcp_trail = plot(NaN, NaN, 'b-', 'LineWidth', 1.5);
+% tcp_dot = plot(NaN, NaN, 'ko', 'MarkerFaceColor', 'k');
+% axis equal
+% xlabel('x [m]');
+% ylabel('y [m]');
+% title('TCP on the shape');
+% grid on;
+% 
+% subplot(1, 2, 2)
+% plot(gated.x_m, gated.bd_applied_Ns_m, '.', 'Color', [0.8 0.8 0.8])
+% hold on
+% trail_line = plot(NaN, NaN, 'b-', 'LineWidth', 1.5);
+% current_dot = plot(NaN, NaN, 'ko', 'MarkerFaceColor', 'k');
+% xlabel('x [m]');
+% ylabel('b_d [N s/m]');
+% legend(["Gated, all samples", sprintf('last %.1f s', animation_trail_s), ...
+%     "now"])
+% grid on;
+% for i = 1:animation_step:height(gated)
+%     in_trail = gated.time_s > gated.time_s(i) - animation_trail_s & ...
+%         gated.time_s <= gated.time_s(i);
+%     set(tcp_trail, 'XData', gated.coppeliasim_x_m(in_trail), ...
+%         'YData', gated.coppeliasim_y_m(in_trail));
+%     set(tcp_dot, 'XData', gated.coppeliasim_x_m(i), ...
+%         'YData', gated.coppeliasim_y_m(i));
+%     set(trail_line, 'XData', gated.x_m(in_trail), ...
+%         'YData', gated.bd_applied_Ns_m(in_trail));
+%     set(current_dot, 'XData', gated.x_m(i), ...
+%         'YData', gated.bd_applied_Ns_m(i));
+%     title(sprintf('Gated s%d %s %s, t = %.1f s, P(Fine) = %.2f', ...
+%         subject_id, bandwidth, shape, gated.time_s(i), ...
+%         gated.fine_probability(i)), 'Interpreter', 'none');
+%     drawnow;
+% end

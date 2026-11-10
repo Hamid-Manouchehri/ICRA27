@@ -33,14 +33,16 @@ PROCESSED_DATA_DIRECTORY = PROJECT_ROOT / "data" / "processed_data"
 MODEL_DIRECTORY = PROJECT_ROOT / "data" / "models"
 
 # -------------------- Start User Settings --------------------
-# TODO explicit input filenames (data/processed_data/).
-read_train_csv = "features_all_train_held_out_fine_gross_shape_and_s17_1win_ahead_W_1s.csv"
-read_test_csv = "features_all_test_held_out_fine_gross_shape_and_s17_1win_ahead_W_1s.csv"
+# TODO explicit input filenames (data/processed_data/). Run once per
+# stage-2 rule: swap _new_ <-> _baseline_ here AND in the 3 write names.
+read_train_csv = "features_all_train_held_out_ellipse_shape_new_W_0p5s_step_0p1s_lead_0s.csv"
+read_test_csv = "features_all_test_held_out_ellipse_shape_W_0p5s_step_0p1s_lead_0s.csv"
 
-# TODO explicit output filenames (all written to data/processed_data/).
-write_model_file = "logistic_regression_held_out_fine_gross_shape_and_s17_1win_ahead_W_1s.joblib"
-write_coefficients_csv = "logistic_regression_held_out_fine_gross_shape_and_s17_1win_ahead_W_1s_coefficients.csv"
-write_predictions_csv = "logistic_regression_held_out_fine_gross_shape_and_s17_1win_ahead_W_1s_predictions.csv"
+# TODO explicit output filenames (model -> data/models/, CSVs ->
+# data/processed_data/).
+write_model_file = "logistic_regression_held_out_ellipse_shape_new_W_0p5s_step_0p1s_lead_0s.joblib"
+write_coefficients_csv = "logistic_regression_held_out_ellipse_shape_new_W_0p5s_step_0p1s_lead_0s_coefficients.csv"
+write_predictions_csv = "logistic_regression_held_out_ellipse_shape_new_W_0p5s_step_0p1s_lead_0s_predictions.csv"
 
 # TODO the EXACT features to fit on -- nothing else is used, nothing is
 # ranked/selected automatically.
@@ -57,7 +59,7 @@ target_column = "trial_class_label"  # TODO label column, string values
 # lets a downstream plot order/group predictions by trial.
 identifying_columns = [
     "subject", "bandwidth", "direction", "shape", "window_index",
-    "window_center_s",
+    "window_center_s", "window_end_s", "target_near_change", "window_is_pure",
 ]
 
 # TODO window position columns [m] (not fit on) -- each window's mean
