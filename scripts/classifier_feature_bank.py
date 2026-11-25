@@ -1,6 +1,7 @@
-"""classifier_feature_bank.py -- All 249 windowed features (102 gaze +
-96 robot + 51 joint) for the Fine/Gross classifier, combined into one
-file. Python port of KD_test/matlab/gaze_feature_extraction.m,
+"""classifier_feature_bank.py -- All 251 windowed features (102 gaze +
+98 robot + 51 joint) for the Fine/Gross classifier, combined into one
+file (robot 097-098 are this project's additions, not from KD_test).
+Python port of KD_test/matlab/gaze_feature_extraction.m,
 KD_test/matlab/robot_feature_extraction.m, and KD_test/matlab/
 joint_feature_extraction.m, reproduced formula-for-formula so the same
 window of data gives the same numbers in every language -- exactly the
@@ -1501,10 +1502,12 @@ def build_gaze_feature_bank(
 
 
 # ======================================================================
-# ROBOT BANK -- 96 features, no gaze data involved at all. Same
-# features, same order, same names as robot_feature_extraction.m's
-# feature_functions list. Every feature has the shared (Px, Py, Pt, Vx,
-# Vy, Fx, Fy, Wmag, Vcx, Vcy) -> float interface: Px/Py robot position
+# ROBOT BANK -- 98 features, no gaze data involved at all. 001-096:
+# same features, same order, same names as robot_feature_extraction.m's
+# feature_functions list; 097-098 are additions (2026-11-13), mirrored
+# in matlab/functions/classifier_feature_bank_fun.m. Every feature has
+# the shared (Px, Py, Pt, Vx, Vy, Fx, Fy, Wmag, Vcx, Vcy) -> float
+# interface: Px/Py robot position
 # (CoppeliaSim frame) [m] and its time [s]; Vx/Vy MEASURED TCP velocity
 # [m/s] (not re-differentiated from position); Fx/Fy filtered planar
 # force [N]; Wmag 3-axis angular speed magnitude [rad/s]; Vcx/Vcy
@@ -1667,7 +1670,7 @@ def spatial_states_over_range(x, y, bin_count_per_axis: int) -> np.ndarray:
 
 def build_robot_feature_bank(
         config: FeatureConfig) -> List[Tuple[str, FeatureFunction]]:
-    """Build the 96-feature robot bank -- every feature computed from
+    """Build the 98-feature robot bank -- every feature computed from
     robot motion/force/command signals alone, no gaze involved (shared
     (Px, Py, Pt, Vx, Vy, Fx, Fy, Wmag, Vcx, Vcy) -> float interface, see
     the section header above).
@@ -2141,7 +2144,67 @@ def build_robot_feature_bank(
     add("commanded_actual_speed_correlation",
         _commanded_actual_speed_correlation)
 
-    assert len(bank) == 96, f"expected 96 robot features, built {len(bank)}"
+    # --- 097-098: recent slowing and turning, over the window's END. ---
+    def _speed_drop_last_0p3s(Px, Py, Pt, Vx, Vy, Fx, Fy, Wmag, Vcx, Vcy):
+        """How much the TCP slowed in the window's last 0.3 s against the
+        rest of the window (the first 0.7 s of a 1 s window):
+
+            ln(mean_speed_rest + 0.001) - ln(mean_speed_last + 0.001)
+
+        Positive = slowing down; the 0.001 m/s keeps a full stop finite.
+
+        -> float, NaN if either part is empty.
+        """
+        RECENT_S = 0.3
+        SPEED_FLOOR_M_S = 1e-3
+
+        Vx, Vy, Pt = clean_planar_time_series(Vx, Vy, Pt)
+        if Pt.size == 0:
+            return np.nan
+        speed_m_s = np.hypot(Vx, Vy)
+        is_recent = Pt > Pt[-1] - RECENT_S
+        recent_speed_m_s = safe_mean(speed_m_s[is_recent])
+        earlier_speed_m_s = safe_mean(speed_m_s[~is_recent])
+        return np.log(earlier_speed_m_s + SPEED_FLOOR_M_S) - \
+            np.log(recent_speed_m_s + SPEED_FLOOR_M_S)
+    add("speed_drop_last_0p3s", _speed_drop_last_0p3s)
+
+    def _mean_heading_rate_last_0p3s(
+            Px, Py, Pt, Vx, Vy, Fx, Fy, Wmag, Vcx, Vcy):
+        """Mean absolute turning rate of the velocity direction over the
+        window's last 0.3 s. Velocity is averaged in 0.02 s bins counted
+        back from the last sample (16 bins, 15 turns), since turn angles
+        between raw 500 Hz samples are mostly noise. A turn counts only
+        if its later bin moves at >= 0.01 m/s:
+
+            rate_k = |atan2(v_(k-1) x v_k, v_(k-1) . v_k)| / 0.02 s
+
+        -> float [rad/s], NaN if no bin moves.
+        """
+        RECENT_S = 0.3
+        BIN_S = 0.02
+        MINIMUM_SPEED_M_S = 0.01
+
+        Vx, Vy, Pt = clean_planar_time_series(Vx, Vy, Pt)
+        if Pt.size == 0:
+            return np.nan
+        bin_count = int(round(RECENT_S / BIN_S)) + 1
+        age_bin = np.floor((Pt[-1] - Pt) / BIN_S)  # 0 = newest bin
+        bin_vx = np.full(bin_count, np.nan)
+        bin_vy = np.full(bin_count, np.nan)
+        for k in range(bin_count):  # k = 0 is the oldest bin
+            in_bin = age_bin == bin_count - 1 - k
+            bin_vx[k] = safe_mean(Vx[in_bin])
+            bin_vy[k] = safe_mean(Vy[in_bin])
+
+        cross_product = bin_vx[:-1] * bin_vy[1:] - bin_vy[:-1] * bin_vx[1:]
+        dot_product = bin_vx[:-1] * bin_vx[1:] + bin_vy[:-1] * bin_vy[1:]
+        turn_rad = np.arctan2(cross_product, dot_product)
+        is_moving = np.hypot(bin_vx[1:], bin_vy[1:]) >= MINIMUM_SPEED_M_S
+        return safe_mean(np.abs(turn_rad[is_moving]) / BIN_S)
+    add("mean_heading_rate_last_0p3s", _mean_heading_rate_last_0p3s)
+
+    assert len(bank) == 98, f"expected 98 robot features, built {len(bank)}"
     return bank
 
 
@@ -3026,7 +3089,7 @@ def build_joint_feature_bank(
 def build_all_feature_banks(
         config: FeatureConfig,
 ) -> Dict[str, List[Tuple[str, FeatureFunction]]]:
-    """{'gaze': [...102...], 'robot': [...96...], 'joint': [...51...]}
+    """{'gaze': [...102...], 'robot': [...98...], 'joint': [...51...]}
     -- for a training script that wants every feature at once. Feature
     names are unique WITHIN each bank but not necessarily across banks
     (e.g. "mean_relative_x" exists in both the gaze and joint banks,

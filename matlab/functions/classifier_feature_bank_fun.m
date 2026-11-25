@@ -1,6 +1,6 @@
 function out = classifier_feature_bank_fun(bank, varargin)
 %CLASSIFIER_FEATURE_BANK_FUN MATLAB port of scripts/classifier_feature_bank.py:
-% the 249 windowed features (102 gaze + 96 robot + 51 joint) and the two
+% the 251 windowed features (102 gaze + 98 robot + 51 joint) and the two
 % stage-1 extras (DSJ, mean EE speed), with the same names, order,
 % formulas and NaN rules as the Python file (numpy's gradient and
 % percentile rules reproduced).
@@ -22,7 +22,8 @@ function out = classifier_feature_bank_fun(bank, varargin)
 %
 % Depends on:
 %   - none (ported from scripts/classifier_feature_bank.py at ef0f749 plus
-%     the 2026-11-09 joint gaze-velocity fix)
+%     the 2026-11-09 joint gaze-velocity fix and the 2026-11-13 robot
+%     features 097-098)
 
 switch string(bank)
     case "config"
@@ -224,7 +225,7 @@ f.transitional_shannon_entropy_40x40 = transition_shannon_entropy( ...
 end
 
 
-%% ---------------- robot bank (96) ----------------
+%% ---------------- robot bank (98) ----------------
 function f = robot_bank(c, Px, Py, Pt, Vx, Vy, Fx, Fy, Wmag, Vcx, Vcy)
 Px = col(Px); Py = col(Py); Pt = col(Pt); Vx = col(Vx); Vy = col(Vy);
 Fx = col(Fx); Fy = col(Fy); Wmag = col(Wmag); Vcx = col(Vcx); Vcy = col(Vcy);
@@ -383,6 +384,10 @@ f.mean_tracking_error = safe_mean(tracking_error);
 f.std_tracking_error = safe_std(tracking_error);
 f.commanded_actual_speed_correlation = pearson_correlation( ...
     hypot(Vcx, Vcy), hypot(Vx, Vy));
+
+% 097-098: recent slowing and turning, over the window's end (2026-11-13)
+f.speed_drop_last_0p3s = speed_drop_last_0p3s(Vx, Vy, Pt);
+f.mean_heading_rate_last_0p3s = mean_heading_rate_last_0p3s(Vx, Vy, Pt);
 end
 
 
@@ -798,6 +803,50 @@ end
 function value = mean_absolute_direction_change(direction)
 change = diff(direction);
 value = safe_mean(abs(atan2(sin(change), cos(change))));
+end
+
+function value = speed_drop_last_0p3s(Vx, Vy, Pt)
+% ln(mean speed of the rest of the window + 0.001) - ln(mean speed of the
+% last 0.3 s + 0.001); positive = slowing down, NaN if a part is empty
+RECENT_S = 0.3;
+SPEED_FLOOR_M_S = 1e-3;
+[Vx, Vy, Pt] = clean_planar_time_series(Vx, Vy, Pt);
+value = NaN;
+if isempty(Pt), return; end
+speed_m_s = hypot(Vx, Vy);
+is_recent = Pt > Pt(end) - RECENT_S;
+recent_speed_m_s = safe_mean(speed_m_s(is_recent));
+earlier_speed_m_s = safe_mean(speed_m_s(~is_recent));
+value = log(earlier_speed_m_s + SPEED_FLOOR_M_S) - ...
+    log(recent_speed_m_s + SPEED_FLOOR_M_S);
+end
+
+function value = mean_heading_rate_last_0p3s(Vx, Vy, Pt)
+% mean |turning rate| of the velocity direction in the last 0.3 s [rad/s]:
+% velocity averaged in 0.02 s bins back from the last sample (16 bins,
+% 15 turns); a turn counts only if its later bin moves at >= 0.01 m/s
+RECENT_S = 0.3;
+BIN_S = 0.02;
+MINIMUM_SPEED_M_S = 0.01;
+[Vx, Vy, Pt] = clean_planar_time_series(Vx, Vy, Pt);
+value = NaN;
+if isempty(Pt), return; end
+bin_count = round(RECENT_S / BIN_S) + 1;
+age_bin = floor((Pt(end) - Pt) / BIN_S);  % 0 = newest bin
+bin_vx = nan(bin_count, 1);
+bin_vy = nan(bin_count, 1);
+for k = 1:bin_count  % k = 1 is the oldest bin
+    in_bin = age_bin == bin_count - k;
+    bin_vx(k) = safe_mean(Vx(in_bin));
+    bin_vy(k) = safe_mean(Vy(in_bin));
+end
+cross_product = bin_vx(1:end - 1) .* bin_vy(2:end) - ...
+    bin_vy(1:end - 1) .* bin_vx(2:end);
+dot_product = bin_vx(1:end - 1) .* bin_vx(2:end) + ...
+    bin_vy(1:end - 1) .* bin_vy(2:end);
+turn_rad = atan2(cross_product, dot_product);
+is_moving = hypot(bin_vx(2:end), bin_vy(2:end)) >= MINIMUM_SPEED_M_S;
+value = safe_mean(abs(turn_rad(is_moving)) / BIN_S);
 end
 
 function value = count_true_runs(b)

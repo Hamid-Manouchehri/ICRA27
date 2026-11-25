@@ -22,7 +22,7 @@
 
 clc;
 clear;
-close all;
+% close all;
 
 script_directory = fileparts(mfilename('fullpath'));
 addpath(fullfile(script_directory, 'functions'));
@@ -30,14 +30,14 @@ data_directory = fullfile(script_directory, '..', 'data');
 
 %% User Setting
 manifest_file = fullfile(data_directory, 'trial_manifest.csv');
-% raw_data_directory = fullfile(data_directory, 'raw_data', 'test_subjects');
-raw_data_directory = fullfile(data_directory, 'raw_data');
+raw_data_directory = fullfile(data_directory, 'raw_data', 'test_subjects');
+% raw_data_directory = fullfile(data_directory, 'raw_data');
 session_tag = "_no_dir_conc";
 shape_directory = fullfile(data_directory, 'shapes');
 
 subject_id = 14;  % 11, 14 to 23
 shape = "fine_gross";  % ellipse, pear, fine_gross
-bandwidth = "wide";  % narrow, wide
+bandwidth = "narrow";  % narrow, wide
 centerline_spacing_m = 5e-4;  % shape resample spacing / sampling resolution [m]
 animation_step = 10;  % samples per animation frame (500 Hz log: 25 = 50 ms)
 animation_trail_s = 1.0;  % trail drawn behind the current sample [s]
@@ -54,8 +54,8 @@ M = readtable(manifest_file, 'TextType', 'string');
 M = M(M.subject == subject_id & M.shape == shape & M.bandwidth == bandwidth, :);
 chen_row = M(M.controller == "Chen", :);
 gated_row = M(M.controller == "Gated", :);
-chen_row.robot_csv = replace(chen_row.robot_csv, ".csv", session_tag + ".csv");
-gated_row.robot_csv = replace(gated_row.robot_csv, "_on_", session_tag + "_on_");
+% chen_row.robot_csv = replace(chen_row.robot_csv, ".csv", session_tag + ".csv");
+% gated_row.robot_csv = replace(gated_row.robot_csv, "_on_", session_tag + "_on_");
 
 % Centerline in the CoppeliaSim frame (same shape_obj and offset for both).
 [outer_xy_m, inner_xy_m, center_xy_m] = read_shape_band_obj( ...
@@ -172,6 +172,7 @@ n_laps = max(numel(chen_lap_start_s), numel(gated_lap_start_s));
 
 figure('Name', sprintf('damping_per_lap_s%d_%s_%s', subject_id, ...
     bandwidth, shape));
+pf = [];
 for k = 1:n_laps
     chen_k1 = chen_id1 & chen_lap == k;
     chen_k2 = chen_id2 & chen_lap == k;
@@ -194,6 +195,9 @@ for k = 1:n_laps
     hold on
     plot(gated.x_m(gated_k2), gated.fine_probability(gated_k2),'g.')
     xlabel('x [m]');
+    pf = [pf; gated.fine_probability(gated_k1) ;gated.fine_probability(gated_k2)];
+
+
 end
 
 % y labels and legends on the first column only
@@ -209,7 +213,7 @@ legend(["Gated, y < -0.65 m", "Gated, y > -0.65 m"])
 
 % ROC of P(Fine) over this trial's samples. The test trials have no hand
 % labels, so the reference is the geometric fine area (fine_mask_fun).
-gated_is_fine = fine_mask_fun(gated.coppeliasim_x_m, ...
+gated_is_fine = fine_mask_fun(gated.coppeliasim_x_m, gated.coppeliasim_y_m, ...
     find(["fine_gross", "pear", "ellipse"] == shape));
 [roc_fpr, roc_tpr, ~, roc_auc] = perfcurve(gated_is_fine, ...
     gated.fine_probability, true);

@@ -75,8 +75,8 @@ for m = 1:height(M)
     i = find(subjects == M.subject(m));
     time_s = T.time_s;
 
-    % Fine area by the x rule; a change is the first sample of a segment.
-    fine = fine_mask_fun(T.coppeliasim_x_m, ...
+    % Fine area by the geometric rule; a change is the first sample of a segment.
+    fine = fine_mask_fun(T.coppeliasim_x_m, T.coppeliasim_y_m, ...
         find(["fine_gross", "pear", "ellipse"] == M.shape(m)));
     change = find(diff(double(fine)) ~= 0) + 1;
     bounds = [1; change; numel(fine) + 1];

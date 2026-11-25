@@ -101,8 +101,8 @@ speed_stop_deceleration = 2.0  # TODO speedStop deceleration [m/s^2], 0.5 to 5
 M_inertia_x = 10.0  # TODO virtual x mass [kg], recommended 1 to 20
 M_inertia_y = 10.0  # TODO virtual y mass [kg], recommended 1 to 20
 
-B_damping_x = 50.0  # TODO fixed x damping [Ns/m], recommended 20 to 120
-B_damping_y = 50.0  # TODO fixed y damping [Ns/m], recommended 20 to 120
+B_damping_x = 20.0  # TODO fixed x damping [Ns/m], recommended 20 to 120
+B_damping_y = 20.0  # TODO fixed y damping [Ns/m], recommended 20 to 120
 
 force_lpf_alpha = 0.2  # TODO filter alpha [0, 1]; smaller is smoother
 force_deadband = 1.0  # TODO ignore force noise below this value [N], 0 to 5

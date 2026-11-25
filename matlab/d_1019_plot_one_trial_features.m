@@ -57,7 +57,7 @@ for k = 2:numel(signal_names)
 end
 
 % Fine-area periods, for the gray shading.
-fine = fine_mask_fun(T.coppeliasim_x_m, ...
+fine = fine_mask_fun(T.coppeliasim_x_m, T.coppeliasim_y_m, ...
     find(["fine_gross", "pear", "ellipse"] == trial.shape));
 edges = diff([0; double(fine); 0]);
 fine_first = find(edges == 1);

@@ -35,14 +35,26 @@ addpath(functions_directory);
 fprintf('reading:\n  nothing (synthetic inputs)\n');
 fprintf('writing:\n  nothing (printed results only)\n');
 
-%% fine_mask_fun: fine_gross (1) and pear (2): x > 0.06; ellipse (3): x > 0.08 or x < -0.11
+%% fine_mask_fun: fine_gross (1): x > 0.06 or the left corners (x < -0.063 and
+% (y > -0.592 or y < -0.715)); pear (2): x > 0.06; ellipse (3): x > 0.08 or x < -0.11
 x_m = [-0.2; -0.05; 0.059; 0.061; 0.1];
-mask = fine_mask_fun(x_m, 1);
-fprintf('fine_gross: got %s, expected [0 0 0 1 1]\n', mat2str(double(mask')));
+y_m = -0.65 * ones(5, 1);
+mask = fine_mask_fun(x_m, y_m, 1);
+fprintf('fine_gross sides:   got %s, expected [0 0 0 1 1]\n', mat2str(double(mask')));
+
+x_m = [-0.093; -0.093; -0.093; -0.06; -0.07];
+y_m = [-0.565; -0.745; -0.65; -0.565; -0.60];
+mask = fine_mask_fun(x_m, y_m, 1);
+fprintf('fine_gross corners: got %s, expected [1 1 0 0 0]\n', mat2str(double(mask')));
+
+x_m = [-0.093; 0.061];
+y_m = [-0.565; -0.65];
+mask = fine_mask_fun(x_m, y_m, 2);
+fprintf('pear:               got %s, expected [0 1]\n', mat2str(double(mask')));
 
 x_m = [-0.2; -0.12; -0.10; 0; 0.079; 0.081];
-mask = fine_mask_fun(x_m, 3);
-fprintf('ellipse:    got %s, expected [1 1 0 0 0 1]\n', mat2str(double(mask')));
+mask = fine_mask_fun(x_m, zeros(6, 1), 3);
+fprintf('ellipse:            got %s, expected [1 1 0 0 0 1]\n', mat2str(double(mask')));
 
 %% sparc_fun: the authors' documented example and a smoothness ordering
 % Example from the reference implementation: expect -1.41403.

@@ -77,14 +77,22 @@ chen_manual_directions = ("clockwise", "counter_clockwise")
 # the exact file this script writes is always visible here. Change
 # these (not dataset_name above) when you change window_size_s/
 # window_step_s below, so the new run doesn't overwrite today's CSVs.
-write_robot_train_csv = "features_robot_train_W_0p5s_step_0p1s_lead_0s.csv"
-write_robot_test_csv = "features_robot_test_W_0p5s_step_0p1s_lead_0s.csv"
-write_gaze_train_csv = "features_gaze_train_W_0p5s_step_0p1s_lead_0s.csv"
-write_gaze_test_csv = "features_gaze_test_W_0p5s_step_0p1s_lead_0s.csv"
-write_joint_train_csv = "features_joint_train_W_0p5s_step_0p1s_lead_0s.csv"
-write_joint_test_csv = "features_joint_test_W_0p5s_step_0p1s_lead_0s.csv"
-write_all_train_csv = "features_all_train_W_0p5s_step_0p1s_lead_0s.csv"
-write_all_test_csv = "features_all_test_W_0p5s_step_0p1s_lead_0s.csv"
+write_robot_train_csv = (
+    "features_robot_train_W_1s_step_0p1s_lead_0s_hostclock.csv")
+write_robot_test_csv = (
+    "features_robot_test_W_1s_step_0p1s_lead_0s_hostclock.csv")
+write_gaze_train_csv = (
+    "features_gaze_train_W_1s_step_0p1s_lead_0s_hostclock.csv")
+write_gaze_test_csv = (
+    "features_gaze_test_W_1s_step_0p1s_lead_0s_hostclock.csv")
+write_joint_train_csv = (
+    "features_joint_train_W_1s_step_0p1s_lead_0s_hostclock.csv")
+write_joint_test_csv = (
+    "features_joint_test_W_1s_step_0p1s_lead_0s_hostclock.csv")
+write_all_train_csv = (
+    "features_all_train_W_1s_step_0p1s_lead_0s_hostclock.csv")
+write_all_test_csv = (
+    "features_all_test_W_1s_step_0p1s_lead_0s_hostclock.csv")
 
 # TODO chen_manual INPUT filename PATTERNS -- one robot/gaze/
 # calibration file PER TRIAL (chen_manual_subjects x _bandwidths x
@@ -100,10 +108,10 @@ chen_manual_calibration_json_pattern = (
 # TODO display/bookkeeping label only -- feature_cache/ subdirectory
 # prefix and a field in the run manifest JSON. NOT used to build any of
 # the explicit read/write filenames above or below.
-output_dataset_name = "W_0p5s_step_0p1s_lead_0s"
+output_dataset_name = "W_1s_step_0p1s_lead_0s_hostclock"
 
 # TODO --- Windowing ---
-window_size_s = 0.5  # online: set the controller's classifier_window_s too
+window_size_s = 1.0  # online: set the controller's classifier_window_s too
 window_step_s = 0.1  # 0.1 = the controller's 10 Hz classifier update
 minimum_gaze_samples = 6
 minimum_robot_samples = 10
@@ -508,12 +516,10 @@ def load_calibrated_streams(
         left_point_valid &= left_on_display
         right_point_valid &= right_on_display
 
-    gaze_system_time_us = get_numeric_column(gaze_table["system_time_stamp"])
-    first_timestamp_idx = np.flatnonzero(np.isfinite(gaze_system_time_us))
-    if first_timestamp_idx.size == 0:
-        raise ValueError("The Tobii CSV contains no finite system timestamps.")
-    gaze_start_time_us = gaze_system_time_us[first_timestamp_idx[0]]
-    gaze_time_s_all = (gaze_system_time_us - gaze_start_time_us) * 1e-6
+    # Host clock from trial start: same origin as robot time_s and as the
+    # controller's online gaze stamps. (Before 2026-11-10: system_time_stamp
+    # minus the first gaze sample, which put gaze ~0.35 s early.)
+    gaze_time_s_all = get_numeric_column(gaze_table["time_s"])
 
     if require_both_eyes_valid:
         gaze_valid = left_point_valid & right_point_valid
@@ -853,6 +859,7 @@ def cache_fingerprint() -> str:
     # depend on which other banks were requested, so adding a modality
     # must not invalidate the ones already computed.
     settings_text = repr((
+        "gaze time = tobii time_s",  # invalidates pre-2026-11-10 caches
         dataset_name,
         window_size_s, window_step_s,
         minimum_gaze_samples, minimum_robot_samples,

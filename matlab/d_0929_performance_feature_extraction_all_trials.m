@@ -126,7 +126,8 @@ for i = 1:n_trials
         sparc_cutoff_hz, sparc_amp_threshold);
 
     % Smoothness inside the fine area only, one SPARC per pass.
-    fine_mask = fine_mask_fun(T.coppeliasim_x_m, shape_index(i));
+    fine_mask = fine_mask_fun(T.coppeliasim_x_m, T.coppeliasim_y_m, ...
+        shape_index(i));
     [sparc_fine(i), sparc_fine_passes{i}, fine_pass_duration_s{i}] = ...
         sparc_fine_fun(speed_m_s, fine_mask, fs_hz, sparc_min_pass_s, ...
         sparc_padlevel, sparc_cutoff_hz, sparc_amp_threshold);
@@ -138,7 +139,7 @@ for i = 1:n_trials
         jerk_outlier_window_s, jerk_smoothing_window_s);
     dsj(i) = compute_dsj(time_u_s, squared_jerk_m2_s6, ...
         sum(hypot(diff(x_u_m), diff(y_u_m))));
-    fine_mask_u = fine_mask_fun(x_u_m, shape_index(i));
+    fine_mask_u = fine_mask_fun(x_u_m, y_u_m, shape_index(i));
     [dsj_fine(i), dsj_fine_passes{i}] = dsj_fine_fun(time_u_s, x_u_m, y_u_m, ...
         squared_jerk_m2_s6, fine_mask_u, dsj_min_pass_s);
 

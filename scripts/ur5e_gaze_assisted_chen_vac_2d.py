@@ -115,6 +115,14 @@ Classifier gating (the only addition to the controller above):
     already bounds how fast bd may move, so even a step in Pt reaches
     the operator as a ramp.
 
+Smoothness pilot switches (all off = the controller above, unchanged):
+    gate_dead_band ignores P(Fine) wobbles smaller than the band;
+    gate_jerk_budget_m_s3 limits how fast the gate moves the bounds by
+    hand speed (a bound change adds about |v| * dB/dt / M of jerk);
+    damping_second_order_filter replaces the linear slew limit on bd by
+    a critically damped filter. The logged fine_probability stays the
+    unprocessed Pt; bd_min / bd_max show the processed gate.
+
 Known differences from the offline training pipeline:
     - build_modality_feature_datasets.py rebases gaze time to the FIRST
       TOBII SAMPLE, while robot time starts at controller start; here
@@ -272,12 +280,12 @@ write_data_csv_path = (
     Path(__file__).resolve().parent.parent /
     "data" /
     "raw_data" /
-    # "ur5e_gaze_assisted_chen_vac_2d_held_out_ellipse_and_s14_no_dir_conc_on_narrow_ellipse_shape.csv"  # 4 
-    # "ur5e_gaze_assisted_chen_vac_2d_held_out_pear_and_s14_no_dir_conc_on_narrow_pear_shape.csv"  # 2
-    # "ur5e_gaze_assisted_chen_vac_2d_held_out_fine_gross_and_s14_no_dir_conc_on_wide_fine_gross_shape.csv"  # 3
-    # "ur5e_gaze_assisted_chen_vac_2d_held_out_fine_gross_and_s14_no_dir_conc_on_narrow_fine_gross_shape.csv"  # 5
-    # "ur5e_gaze_assisted_chen_vac_2d_held_out_ellipse_and_s14_no_dir_conc_on_wide_ellipse_shape.csv"  # 1
-    "ur5e_gaze_assisted_chen_vac_2d_held_out_pear_and_s14_no_dir_conc_on_wide_pear_shape.csv"  # 6
+    "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_ellipse_and_s14_on_narrow_ellipse_shape.csv"  # 4 
+    # "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_fine_gross_and_s14_on_narrow_fine_gross_shape.csv"  # 5
+    # "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_ellipse_and_s14_on_wide_ellipse_shape.csv"  # 1
+    # "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_fine_gross_and_s14_on_wide_fine_gross_shape.csv"  # 3
+    # "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_pear_and_s14_on_narrow_pear_shape.csv"  # 2
+    # "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_pear_and_s14_on_wide_pear_shape.csv"  # 6
 )
 
 # TODO Tobii output CSV path [file path]; one row per Tobii callback.
@@ -287,12 +295,12 @@ tobii_data_csv_path = (
     Path(__file__).resolve().parent.parent /
     "data" /
     "raw_data" /
-    # "tobii_gaze_assisted_chen_vac_2d_held_out_ellipse_and_s14_no_dir_conc_on_narrow_ellipse_shape.csv"  # 4
-    # "tobii_gaze_assisted_chen_vac_2d_held_out_pear_and_s14_no_dir_conc_on_narrow_pear_shape.csv"  # 2
-    # "tobii_gaze_assisted_chen_vac_2d_held_out_fine_gross_and_s14_no_dir_conc_on_wide_fine_gross_shape.csv"  # 3
-    # "tobii_gaze_assisted_chen_vac_2d_held_out_fine_gross_and_s14_no_dir_conc_on_narrow_fine_gross_shape.csv"  # 5
-    # "tobii_gaze_assisted_chen_vac_2d_held_out_ellipse_and_s14_no_dir_conc_on_wide_ellipse_shape.csv"  # 1 
-    "tobii_gaze_assisted_chen_vac_2d_held_out_pear_and_s14_no_dir_conc_on_wide_pear_shape.csv"  # 6
+    "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_ellipse_and_s14_on_narrow_ellipse_shape.csv"  # 4
+    # "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_fine_gross_and_s14_on_narrow_fine_gross_shape.csv"  # 5
+    # "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_ellipse_and_s14_on_wide_ellipse_shape.csv"  # 1 
+    # "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_fine_gross_and_s14_on_wide_fine_gross_shape.csv"  # 3
+    # "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_pear_and_s14_on_narrow_pear_shape.csv"  # 2
+    # "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_pear_and_s14_on_wide_pear_shape.csv"  # 6
 )
 
 # --- Classifier-gated damping bounds (the addition over Chen) ---
@@ -310,13 +318,10 @@ read_model_joblib_path = (
     Path(__file__).resolve().parent.parent /
     "data" /
     "models" / 
-    # "logistic_regression_held_out_ellipse_shape_and_s14_baseline_no_dir_conc_W_1s_step_0p1s_lead_0s.joblib"  # subject WAS part of training data
-    "logistic_regression_held_out_pear_shape_and_s14_baseline_no_dir_conc_W_1s_step_0p1s_lead_0s.joblib"  # subject WAS part of training data
-    # "logistic_regression_held_out_fine_gross_shape_and_s14_baseline_no_dir_conc_W_1s_step_0p1s_lead_0s.joblib"  # subject WAS part of training data
+    "logistic_regression_held_out_ellipse_shape_and_s14_new_family9_W_1s_step_0p1s_lead_0s_hostclock.joblib"  # subject WAS part of training data
+    # "logistic_regression_held_out_pear_shape_and_s14_new_family9_W_1s_step_0p1s_lead_0s_hostclock.joblib"  # subject WAS part of training data
+    # "logistic_regression_held_out_fine_gross_shape_and_s14_new_family9_W_1s_step_0p1s_lead_0s_hostclock.joblib"  # subject WAS part of training data
 
-    # "logistic_regression_held_out_ellipse_shape_1win_ahead_W_1s.joblib"  # totally new subject
-    # "logistic_regression_held_out_pear_shape_1win_ahead_W_1s.joblib"  # totally new subject
-    # "logistic_regression_held_out_fine_gross_shape_1win_ahead_W_1s.joblib"  # totally new subject
 )
 
 # TODO THIS session's Tobii -> CoppeliaSim/robot-base mapping, from
@@ -327,12 +332,12 @@ read_calibration_json_path = (
     Path(__file__).resolve().parent.parent /
     "data" /
     "calibrations" /
-    "tobii_coppelia_reference_calibration_wide_pear_shape_counter_clockwise_s14_new.json"
-    # "tobii_coppelia_reference_calibration_narrow_pear_shape_counter_clockwise_s14_new.json"
-    # "tobii_coppelia_reference_calibration_wide_fine_gross_shape_counter_clockwise_s14_new.json"
-    # "tobii_coppelia_reference_calibration_narrow_fine_gross_shape_counter_clockwise_s14_new.json"
-    # "tobii_coppelia_reference_calibration_wide_ellipse_shape_counter_clockwise_s14_new.json"
-    # "tobii_coppelia_reference_calibration_narrow_ellipse_shape_counter_clockwise_s14_new.json"
+    "tobii_coppelia_reference_calibration_narrow_ellipse_shape_counter_clockwise_s14_9feat.json"
+    # "tobii_coppelia_reference_calibration_wide_ellipse_shape_counter_clockwise_s14_9feat.json"
+    # "tobii_coppelia_reference_calibration_narrow_pear_shape_counter_clockwise_s14_9feat.json"
+    # "tobii_coppelia_reference_calibration_wide_pear_shape_counter_clockwise_s14_9feat.json"
+    # "tobii_coppelia_reference_calibration_narrow_fine_gross_shape_counter_clockwise_s14_9feat.json"
+    # "tobii_coppelia_reference_calibration_wide_fine_gross_shape_counter_clockwise_s14_9feat.json"
 
 )
 
@@ -341,7 +346,7 @@ read_calibration_json_path = (
 # maps a small force onto the upper bound. bd_min/bd_max interpolate
 # between these two pairs by P(Fine).
 fine_damping_bounds_n_s_m = [80.0, 200.0]
-gross_damping_bounds_n_s_m = [10.0, 100.0]
+gross_damping_bounds_n_s_m = [10.0, 150.0]
 
 # TODO sham arm: None uses the model; a float in [0, 1] freezes P(Fine)
 # there and never loads the model. Re-running at a model run's MEAN
@@ -380,6 +385,27 @@ fine_probability_lpf_alpha = 1.0
 # 0.05, 0.95) stops a saturated logit committing fully to one class's
 # bounds, at the cost of never reaching either pair exactly.
 fine_probability_limits = (0.0, 1.0)
+
+# --- Smoothness pilot switches (all off = paper controller) ---
+# TODO P(Fine) dead band [0, 0.5): wobbles smaller than this do not move
+# the bounds (play operator, rescaled so P = 0 / 1 still give the Gross /
+# Fine pair). 0 = off; pilot 0.2.
+gate_dead_band = 0.0
+
+# TODO jerk budget for gate-driven bound changes [m/s^3], None = off.
+# The gate moves at most budget * M / (|v| * gap) per s, gap = larger
+# Fine-Gross bound difference. 3.0 = the slew limit's jerk at 50 mm/s.
+gate_jerk_budget_m_s3 = None
+
+# TODO speed floor in that limit [m/s], > 0.
+gate_speed_floor_m_s = 0.01
+
+# TODO False = linear slew limit on bd (paper); True = critically damped
+# second-order filter on bd, rate still capped by the slew limit.
+damping_second_order_filter = False
+
+# TODO natural frequency of that filter [Hz], 0.5 to 7.
+damping_filter_frequency_hz = 2.0
 
 # TODO minimum valid samples in the window before an update is trusted
 # [count] -- mirrors build_modality_feature_datasets.py's
@@ -632,6 +658,18 @@ if enable_classifier_gating:
 else:
     damping_upper_reachable_n_s_m = damping_max_n_s_m
 
+# Lowest bd the controller can command (clamp of the second-order filter).
+if enable_classifier_gating:
+    damping_lower_reachable_n_s_m = min(
+        fine_damping_bounds_n_s_m[0], gross_damping_bounds_n_s_m[0])
+else:
+    damping_lower_reachable_n_s_m = damping_min_n_s_m
+
+# Larger Fine-Gross gap of the two bounds [N s/m], for the gate jerk budget.
+gate_bound_gap_n_s_m = max(
+    abs(fine_damping_bounds_n_s_m[0] - gross_damping_bounds_n_s_m[0]),
+    abs(fine_damping_bounds_n_s_m[1] - gross_damping_bounds_n_s_m[1]))
+
 
 # -------------------- Setting Checks --------------------
 # Only conditions that would silently produce wrong physics or unsafe
@@ -699,6 +737,22 @@ if enable_classifier_gating:
             not 0.0 <= fixed_fine_probability <= 1.0:
         raise ValueError(
             "fixed_fine_probability must be None or within [0, 1].")
+    if not 0.0 <= gate_dead_band < 0.5:
+        raise ValueError("Require 0 <= gate_dead_band < 0.5.")
+    if gate_jerk_budget_m_s3 is not None and (
+            gate_jerk_budget_m_s3 <= 0.0 or gate_speed_floor_m_s <= 0.0 or
+            gate_bound_gap_n_s_m <= 0.0):
+        raise ValueError(
+            "Require gate_jerk_budget_m_s3 > 0, gate_speed_floor_m_s > 0 "
+            "and different Fine and Gross bounds.")
+
+# The semi-implicit Euler step of the second-order bd filter is accurate
+# only while omega * dt is small.
+if damping_second_order_filter and not (
+        0.0 < 2.0 * math.pi * damping_filter_frequency_hz * dt <= 0.1):
+    raise ValueError(
+        "Require 0 < damping_filter_frequency_hz <= "
+        f"{0.1 / (2.0 * math.pi * dt):.1f} Hz at this control rate.")
 
 _worst_case_damping_n_s_m = damping_upper_reachable_n_s_m * (
     1.0 + gamma2_speed_gain * max_cart_speed_m_s ** 2)
@@ -728,6 +782,7 @@ start_position_m = [0.0, 0.0]
 
 damping_desired_n_s_m = damping_max_n_s_m
 damping_applied_n_s_m = damping_max_n_s_m
+damping_rate_n_s_m_per_s = 0.0  # bd rate, second-order filter state
 
 # Power-law estimate state.
 beta_hat = beta_default
@@ -783,6 +838,10 @@ classifier_feature_values = {}
 # The (7) endpoints actually in force this tick.
 damping_lower_bound_n_s_m = damping_min_n_s_m
 damping_upper_bound_n_s_m = damping_max_n_s_m
+
+# Smoothness pilot gate state (None until the first tick).
+gate_held_probability = None
+gate_applied_probability = None
 
 # Filled by load_classifier() before the robot is touched.
 classifier_bundle = None
@@ -1852,6 +1911,48 @@ def stop_classifier_thread(stop_event, classifier_thread):
     classifier_thread.join(timeout=2.0)
 
 
+def apply_gate_dead_band(probability):
+    """P(Fine) with wobbles smaller than gate_dead_band removed: a play
+    operator rescaled so 0 and 1 still map to 0 and 1. Unchanged when the
+    band is 0."""
+
+    global gate_held_probability
+
+    if gate_dead_band <= 0.0:
+        return probability
+
+    half_band = 0.5 * gate_dead_band
+    if gate_held_probability is None:
+        gate_held_probability = clamp_value(
+            probability, half_band, 1.0 - half_band)
+    gate_held_probability = clamp_value(
+        gate_held_probability, probability - half_band,
+        probability + half_band)
+
+    return clamp_value(
+        (gate_held_probability - half_band) / (1.0 - gate_dead_band),
+        0.0, 1.0)
+
+
+def limit_gate_rate(probability):
+    """Gate moved toward probability no faster than gate_jerk_budget_m_s3
+    allows at the current hand speed. Unchanged when the budget is None."""
+
+    global gate_applied_probability
+
+    if gate_jerk_budget_m_s3 is None or gate_applied_probability is None:
+        gate_applied_probability = probability
+        return probability
+
+    speed_m_s = max(vec2_norm(velocity_filtered_m_s), gate_speed_floor_m_s)
+    max_step = gate_jerk_budget_m_s3 * virtual_mass_kg * dt / (
+        speed_m_s * gate_bound_gap_n_s_m)
+    gate_applied_probability += clamp_value(
+        probability - gate_applied_probability, -max_step, max_step)
+
+    return gate_applied_probability
+
+
 def update_damping_bounds(time_s):
     """Set this tick's (7) endpoints from P(Fine), paper (7) unchanged
     in shape.
@@ -1863,6 +1964,8 @@ def update_damping_bounds(time_s):
     bd_min < bd_max holds for every Pt. A probability older than
     max_probability_age_s (gaze lost, thread wedged) falls back to
     warmup_fine_probability rather than freezing on a stale class.
+    Pt passes the pilot dead band and gate rate limit first (no-ops when
+    off); fine_probability_applied keeps the unprocessed value.
 
     Outputs (module state):
         damping_lower_bound_n_s_m, damping_upper_bound_n_s_m,
@@ -1897,13 +2000,14 @@ def update_damping_bounds(time_s):
 
     fine_probability_applied = probability
     fine_probability_age_s = age_s
+    gate = limit_gate_rate(apply_gate_dead_band(probability))
     damping_lower_bound_n_s_m = (
-        probability * fine_damping_bounds_n_s_m[0] +
-        (1.0 - probability) * gross_damping_bounds_n_s_m[0]
+        gate * fine_damping_bounds_n_s_m[0] +
+        (1.0 - gate) * gross_damping_bounds_n_s_m[0]
     )
     damping_upper_bound_n_s_m = (
-        probability * fine_damping_bounds_n_s_m[1] +
-        (1.0 - probability) * gross_damping_bounds_n_s_m[1]
+        gate * fine_damping_bounds_n_s_m[1] +
+        (1.0 - gate) * gross_damping_bounds_n_s_m[1]
     )
 
 
@@ -1951,6 +2055,32 @@ def rate_limit_damping(desired_n_s_m, previous_n_s_m):
     return previous_n_s_m + damping_step
 
 
+def filter_damping_second_order(desired_n_s_m):
+    """Critically damped second-order filter on the isotropic damping:
+    dB/dt has no jumps (the slew limit's ramps do), its size is still
+    capped at damping_rate_max_n_s_m_per_s, bd stays in the reachable range.
+
+    Outputs (module state):
+        damping_applied_n_s_m, damping_rate_n_s_m_per_s.
+    """
+
+    global damping_applied_n_s_m, damping_rate_n_s_m_per_s
+
+    omega_rad_s = 2.0 * math.pi * damping_filter_frequency_hz
+    damping_acceleration = (
+        omega_rad_s * omega_rad_s * (desired_n_s_m - damping_applied_n_s_m) -
+        2.0 * omega_rad_s * damping_rate_n_s_m_per_s)
+    damping_rate_n_s_m_per_s = clamp_value(
+        damping_rate_n_s_m_per_s + damping_acceleration * dt,
+        -damping_rate_max_n_s_m_per_s, damping_rate_max_n_s_m_per_s)
+    stepped_n_s_m = damping_applied_n_s_m + damping_rate_n_s_m_per_s * dt
+    damping_applied_n_s_m = clamp_value(
+        stepped_n_s_m, damping_lower_reachable_n_s_m,
+        damping_upper_reachable_n_s_m)
+    if damping_applied_n_s_m != stepped_n_s_m:  # no windup at the clamp
+        damping_rate_n_s_m_per_s = 0.0
+
+
 def update_direct_damping():
     """Update the isotropic damping and the gamma terms, (7) and (13).
 
@@ -1974,8 +2104,11 @@ def update_direct_damping():
         damping_lower_bound_n_s_m,
         damping_upper_bound_n_s_m,
     )
-    damping_applied_n_s_m = rate_limit_damping(
-        damping_desired_n_s_m, damping_applied_n_s_m)
+    if damping_second_order_filter:
+        filter_damping_second_order(damping_desired_n_s_m)
+    else:
+        damping_applied_n_s_m = rate_limit_damping(
+            damping_desired_n_s_m, damping_applied_n_s_m)
 
     gamma1 = 1.0 + gamma1_speed_gain * speed_m_s * speed_m_s
     gamma2 = 1.0 + gamma2_speed_gain * speed_m_s * speed_m_s
@@ -2771,6 +2904,13 @@ def main():
                     classifier_update_frequency_hz,
                     "Hz",
                 )
+            print(
+                "smoothness pilot: gate_dead_band =", gate_dead_band,
+                " gate_jerk_budget_m_s3 =", gate_jerk_budget_m_s3,
+                " damping_second_order_filter =",
+                damping_second_order_filter,
+                f"({damping_filter_frequency_hz} Hz)",
+            )
             print(
                 "power-law window:",
                 power_law_window_s,
