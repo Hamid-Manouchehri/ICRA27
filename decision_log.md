@@ -3074,3 +3074,314 @@ trail colored by the logged feature, bottom = feature vs time with fine-area pat
 (fine_mask_fun, corner rule), whole-trial gray, replayed blue, red time line.
 Default feature robot_mean_heading_rate_last_0p3s (largest pear-model weight). Not run
 here (MATLAB needs permission); lines <= 80 chars, default inputs exist.
+
+### 2026-11-25 [action] — d_1125_replay_feature_on_shape.m: moving mean of the feature
+User asked for a moving mean of the feature signal. Settings moving_average_window_s
+(0.5 s default, 0 = off) and moving_average_past_only (true = trailing window
+[n-1, 0], as an online filter could; false = centered, uses future samples); movmean
+'omitnan' so the NaN samples before the first update are skipped. Trail colors and
+the replayed line use the smoothed signal; the logged signal is drawn light blue;
+window and type in the colorbar label and the bottom title.
+
+### 2026-11-25 [finding] — robot_mean_heading_rate_last_0p3s rises after fine entry, not before
+User read the replay plot (s14 fine_gross) as the feature predicting fine entry. Scratchpad
+s14_9feat_eval/heading_rate_entry_timing.py (Nov 25 Gated trials, geometric entries after
+>= 1 s outside). Half-rise after entry, logged feature / 0.5 s past-only moving mean:
+ellipse right side +0.56 / +0.88 s (13 entries), left end +0.50 / +0.74 (12), pear right
+side +1.10 / +1.26 (12), fine_gross corner +0.44 / +0.72 (15), fine_gross right side
++0.46 / +0.64 (8). Logged value at entry 0.30-1.12 rad/s (baseline) vs peaks 2.4-4.2.
+Unwindowed turning rate (20 ms bins of filtered velocity) half-rise +0.24 / +0.26 s at
+fine_gross corner / right side: the turn starts after the boundary. Speed falls before
+entry (mean mm/s at -1 / 0 / +0.5 s): ellipse right 102/65/30, fine_gross right 83/72/31,
+corner 87/76/53, pear 84/70/57. Logged feature > 1.5 rad/s: fine 0.57-0.84 / gross
+0.00-0.16 of time for ellipse and fine_gross, pear 0.47-0.64 / 0.22-0.24 (curvy gross).
+
+### 2026-11-25 [finding] — joint_mean_lookahead_distance peaks at fine entry, driven by speed
+User asked whether the look-ahead feature predicts fine entry (s14 fine_gross replay).
+Scratchpad s14_9feat_eval/lookahead_entry_timing.py (Nov 25 Gated, *_s14_9feat
+calibrations; unwindowed = (gaze - TCP) on the TCP heading per gaze sample, 0.1 s
+centered smoothing). Peak time vs entry, unwindowed / logged (1 s window mean) / 0.5 s
+past-only mean / speed: fine_gross right side (8) -0.42 / +0.02 / +0.24 / -0.70 s,
+logged half-fall +0.64 s; fine_gross corner (15) look-ahead flat 10-14 mm, logged peak
++0.02; ellipse right (13) -0.08 / +0.68 / +0.84 / -0.88; ellipse left (12) -0.22 / 0.00 /
++0.40 / -0.86; pear right (12) -0.98 / -0.74 / -0.32 / -0.80. fine_gross right side:
+look-ahead 20/25/13/12 mm at -1/-0.5/0/+0.5 s, headway 0.26/0.22/0.20/0.41 s (gaze about
+0.2 s ahead, so distance ~ speed x 0.2 s). Gaze already in the fine area at -0.5 / -0.2 /
+0 s: fine_gross right 0.30/1.00/1.00, corner 0.07/0.53/0.80, ellipse right 0.08/0.54/0.88,
+left 0.00/0.75/1.00, pear 0.17/0.46/0.81.
+
+### 2026-11-25 [finding] — Derivative of the look-ahead is not an earlier entry cue; braking is
+User asked whether the derivative of joint_mean_lookahead_distance is an earlier signal.
+Scratchpad s14_9feat_eval/derivative_entry_timing.py (Nov 25 Gated; causal derivatives over
+0.2 s; look-ahead after its 0.5 s past-only mean, speed after a 0.1 s past mean). Event-mean
+curves, zero crossing (+ to -) / half-minimum vs entry: d_lookahead fine_gross right +0.36 /
++0.50 s, corner +0.20 / +0.38, ellipse right +0.92 / +0.96, left +0.50 / +0.92, pear +0.16 /
++0.34; d_speed fine_gross right -0.52 / -0.04, corner -0.40 / -0.26, ellipse right -0.68 /
+-0.34, left -0.68 / -0.10, pear -0.68 / +0.34. Drop onsets (50% of mean minimum: -2.2 mm/s,
+-39 mm/s^2) as detector, precision vs chance (gross time within 1.5 s before an entry):
+d_lookahead ellipse 0.70 vs 0.58 (17/25 entries caught), pear 0.21 vs 0.25 (8/12),
+fine_gross 0.78 vs 0.71 (12/23); d_speed 0.89 (16/25), 0.31 (9/12), 0.82 (23/23).
+Per-event first-crossing medians were noise-dominated (not used).
+
+### 2026-11-25 [action] — s14 session data copied to data/raw_data_archive/ (originals untouched)
+User asked to archive the previous s14 Chen and Gated data before re-running the pilot with
+the same Chen names. CLAUDE.md forbids Claude moving anything in data/raw_data, so files were
+COPIED (cp -p, sha256 verified, 0 mismatches), not moved:
+- data/raw_data_archive/s14_2026-11-25/: 26 CSVs (6 Chen + 6 Gated 9feat pairs, plus the
+  17:12 25 s test run under the _modified_ wide-pear name) + calibrations/*_s14_9feat.json (6)
+- data/raw_data_archive/s14_2026-11-15/: 11 CSVs (5 surviving _modified_ Gated pairs + the
+  s14 wide-pear gaze saved under an s11 name) + calibrations/*_s14_new.json (6)
+Not copied: Nov 9 *_no_dir_conc* and Sep 3 chen_var_adm files (distinct names). The next Chen
+run will overwrite data/raw_data/{ur5e,tobii}_chen_vac_2d_<bw>_<shape>_shape_s14.csv; the
+Nov 25 evaluation scripts must then read the archive copies.
+
+### 2026-11-25 [finding] — s14 second session (fine lower 40): damping as intended, s14 took speed
+Session 19:31-19:51, same file names (first session archived). Scratchpad s14_9feat_eval/
+evaluate_s14_fine40_session.py (generated by make_fine40_eval.py; out/s14_fine40_*; figures
+data/images/figures/plot_s14_fine40_session/). Checks: right models, fine [40, 200], gross
+[10, 150] from the log, gate = P, ok 96-99%. Gated - Chen (6 conditions): force -0.02 N (3/6;
+first session +0.13), progress +0.29 m (4/6), violations +0.26/m (4/6), SPARC +0.05, SPARC
+fine -0.12 (first -0.22), gross speed +10.4 mm/s (5/6), damping fine 122 vs 122, gross 84 vs
+94 (all 6 lower). By bandwidth: narrow force -0.28 N, progress +0.01, violations +0.23;
+wide force +0.25, progress +0.58, violations +0.30. Force x time per m of progress vs Chen
+-6.2% (5/6 lower; first session +1.4%, 2/6). Classifier: entry 0.70 s, missed 0%, extra
+switches 2.0/min (pear 13.1). Counterfactual had predicted -0.45 N at fixed behavior; s14
+spent the lower damping on speed in wide corridors.
+
+### 2026-11-25 [finding] — Extra violations with fine 40 are in fine areas; flicker control barely moves damping
+Scratchpad s14_9feat_eval/violations_and_flicker_check.py (+ .log). (1) Band-violation onsets
+(paper rule, >= 0.05 s), 6 trials per arm: session a (fine 80) Chen fine 27 (3.55/m) gross 14
+(0.99/m), Gated fine 24 (3.06/m) gross 17 (1.18/m); session b (fine 40) Chen fine 28 (3.67/m)
+gross 17 (1.19/m), Gated fine 32 (3.83/m) gross 20 (1.28/m). Gated fine-area onsets: force
+3.80 -> 4.52 N, speed 25 -> 30 mm/s, damping 156 -> 140 (Chen b: 4.46 N, 32 mm/s, 134). Gross
+rise common to both arms; fine rise Gated-only (+8, Poisson noise ~+-5). (2) Replay on logged
+P(Fine), session b: as run extra switches 2.0/min (pear 10.6), gate travel 42.6/min, entry
+0.70 s, leave 0.30 s, acc 0.76; EMA 0.4: 1.0 (5.6), 28.1, 0.85, 0.50, 0.73; dead band 0.2: 1.0
+(10.1), 29.6, 0.80, 0.40, 0.75; EMA 0.4 + band: 1.0 (4.5), 21.1, 0.90, 0.65, 0.69; EMA 0.3 +
+band: 1.0 (2.5), 18.6, 1.00, 0.75, 0.66. Damping travel (logged force through the map) 225.9 ->
+222.6-224.1 /s (-1%); gross damping +1.9 to +4.3 N s/m with EMA. Session a similar.
+
+### 2026-11-25 [finding] — Headroom check: noise floor, existing 11-subject result, perfect-classifier bound
+User (frustrated with parameter tuning) asked about a neural net / another model / another rule.
+Scratchpad s14_9feat_eval/headroom_check.py. (A) performance_features_all_trials.csv (Sep test
+sessions, paper model, gross [10, 100]), per participant, n = 11 (s11, s14-s23), Gated - Chen:
+force -0.688 N (lower 11/11, Wilcoxon p 0.001), progress +0.048 m (9/11 higher, p 0.206),
+violations +0.107/m (8/11 higher, p 0.320), SPARC -0.226 (worse 11/11, p 0.001), SPARC fine
+-0.138 (worse 11/11, p 0.001). (B) Perfect lag-free gate (= geometric fine area), today's
+logged force held fixed, damping fine / gross / 1 s after exit [N s/m]: session a (fine 80)
+Chen map 122/91/77, as run 133/89/88, perfect 148/73/66; session b (fine 40) Chen 122/94/80,
+as run 122/84/79, perfect 133/73/64. (C) Chen 19:31 - Chen 17:23 per condition (same day):
+force mean +0.12 SD 0.29 N, progress +0.04 SD 0.35 m, violations +0.12 SD 0.53/m, SPARC +0.07
+SD 0.29. Reading (Claude): single s14 sessions cannot resolve the tuning effects; the original
+design already wins on force across 11 participants; the open problem is smoothness.
+
+### 2026-11-25 [finding] — Effort metrics: Sep 11-subject sessions win on all three; s14 Nov 25 b only per meter
+User asked to compute the discussed effort metrics. Scratchpad s14_9feat_eval/effort_metrics.py
+(out/effort_metrics_trials.csv; paper_metrics.trial_metrics + integral of |F| dt). Paired
+conditions only (s19 lacks 2 Chen trials). Sep test sessions, per participant, n = 11, Gated -
+Chen: mean force -0.642 N (-13.3%, 11/11, Wilcoxon p 0.001); narrow only -0.725 (-16.5%, 11/11,
+0.001); wide only -0.526 (-10.1%, 10/11, 0.003); force x time per m of progress -23.8 N s/m
+(-16.9%, 11/11, 0.001), narrow -30.1 (-18.7%, 11/11), wide -21.2 (-15.5%, 11/11). s14, mean over
+conditions (Gated lower): Nov 9 force -1.16 N (-19.6%, 6/6), per m -17.3% (6/6); Nov 25 a force
++0.13 (+2.0%, 2/6), per m +1.1% (2/6); Nov 25 b force -0.02 (-0.6%, 3/6), narrow -0.28 (-5.1%,
+3/3), per m -6.6% (6/6), narrow -4.1% (3/3).
+
+### 2026-11-25 [finding] — Effort by fine / gross area: savings mostly in gross; Sep also in fine
+Scratchpad s14_9feat_eval/effort_metrics_by_area.py (out/effort_metrics_by_area_trials.csv).
+Area = fine_mask_fun with corners per sample; per-area progress = centerline arc-length advance
+in that area (fine + gross = 1.05 x paper total progress, median; 0.91-1.12). Sep test sessions,
+n = 11, Gated - Chen: mean force fine -0.37 N (-8.6%, 11/11, p 0.001), gross -0.87 (-16.0%,
+11/11, 0.001); force x time per m fine -15.7 N s/m (-8.6%, 11/11), gross -28.3 (-23.9%, 11/11).
+s14: Nov 9 fine -0.97 N (-18.6%, 6/6), gross -1.32 (-20.0%, 6/6), per m fine -13.2%, gross
+-22.1% (6/6); Nov 25 a fine +0.12 (+2.3%), gross +0.17 (+2.5%), per m fine +5.0% (1/6 lower),
+gross -3.3% (3/6); Nov 25 b fine -0.03 (-0.8%), gross +0.09 (+1.0%), per m fine -0.8%, gross
+-10.8% (6/6). Reading (Claude): Sep fine-area saving likely partly from the gate lag (s14 Sep
+17: P > 0.5 in 59% of fine time, entry 0.9 s), i.e. early fine passes run on the soft gross map.
+
+### 2026-11-28 [finding] — SPARC and DSJ barely agree in the September test data
+User asked if SPARC and DSJ are correlated. performance_features_all_trials.csv (130 trials),
+Spearman SPARC vs log10 DSJ: whole trial rho -0.12 across trials, -0.03 on Gated - Chen pair
+differences (n 64); fine passes +0.04 across trials, -0.39 on differences. Gated: SPARC lower
+in 51/64 pairs, DSJ higher in only 35/64 (fine: 45/64 vs 31/64).
+
+### 2026-11-28 [action] — FFT amplitude spectrum added to d_1030
+User asked for the FFT of damping in matlab/d_1030_plot_metric_vs_time_chen_vs_gated.m. Added a 4th
+figure: single-sided amplitude spectrum of metric_column on the common grid (mean removed, log y,
+x-limit setting max_frequency_hz = 5) plus a printed 90%-power frequency per controller. Preview
+for s20 wide fine_gross bd_applied (Python): 90% of power below 1.0 Hz (Chen) / 0.7 Hz (Gated);
+top peaks 0.02-0.27 Hz (trial-scale and lap-scale); no visible 10 Hz gate line in Gated.
+2026-11-28 follow-up: FFT moved into the damping-vs-time figure as a 2x2 grid (left time, right FFT);
+the separate FFT figure was removed.
+
+### 2026-11-28 [action] — d_1030: explicit literal filenames, generic plot names
+User asked for explicit file names (no subject/shape/bandwidth tag variables) and simple generic
+figure names, titles and labels they edit themselves, for all coding from now on. d_1030 rewritten
+that way (s20 narrow fine_gross); the tag-block memory was replaced by this rule.
+
+### 2026-11-28 [finding] — Damping FFT is driven by the task rhythm; plotted pair was two different shapes
+User asked to interpret the d_1030 time+FFT figure. Its settings paired Chen wide ELLIPSE s14 with Gated
+wide FINE_GROSS s14 (Nov 25 b), so the shapes differ. Chen ellipse: lap 7.8 s, peak 0.28 Hz = fine-entry
+rate (17 entries/60 s, damping spike per entry), harmonic 0.58. Gated fine_gross: lap 10.5 s, peak
+0.10-0.115 Hz = lap (block-shaped fine/gross switch, bd 119/76), extra 0.32 Hz (~ fine-entry rate 0.31)
+and 0.54. Matching Chen wide fine_gross: lap 11.8 s, peak 0.10 Hz, 0.465 Hz; 90% power < 1.01 Hz vs
+Gated 0.54 Hz. Little above 1 Hz in either.
+
+### 2026-11-28 [finding] — s14 wide fine_gross (Nov 25 b): damping, speed, force spectra share the lap rhythm
+Python FFT on the d_1030 common grid (mean removed). All three signals peak at the same frequencies:
+lap 0.10 Hz, then 0.465/0.282 Hz (Chen) vs 0.531/0.315 Hz (Gated), shifted up ~13% because Gated laps
+were faster (10.5 vs 11.8 s). Chen damping = force spectrum x 19 N s/m per N (the map slope), corr -0.99.
+Gated damping less tied to force (corr -0.88); its power moves below 0.2 Hz (66% vs 53%), 90% < 0.55 vs
+1.01 Hz. Force spectra alike (90% < 1.05 Hz both). Gated speed modulated more (lap amp 27 vs 23 mm/s,
+0.53 Hz 16 vs 10; gross 104 vs 89 mm/s, fine 48 vs 44). corr(damping, speed) -0.96 both. One trial pair.
+
+### 2026-11-28 [action] — d_1030 FFT: start trim + Hann window
+Settings trim_start_s = 2 and use_hann_window = true; FFT uses samples after the trim, Hann weights,
+amplitude normalized by sum(weights). Time plots still show the full trial.
+
+### 2026-11-29 [finding] — Effort vs smoothness: SPARC loss is also inside fine passes
+User asked how to change the gating to keep the force saving without losing SPARC. Sep data per participant
+(n 11): force -0.69 N, SPARC whole -0.23, SPARC fine passes -0.14, all 11/11 (p 0.001). So the loss is not only
+the fine/gross speed contrast. Suggested: test the built-in gate jerk budget and 2nd-order damping filter (never
+run on a participant), a relative (log-domain) slew limit on b, and anticipation so ramps can be slow without
+more lag. Advised against clamping robot velocity/acceleration directly (acts like hidden mass, raises force).
+
+### 2026-11-29 [action] — Smoothness pilot config + archive of Nov 25 b
+Copied the Nov 25 b s14 session (12 Chen + 12 Gated 9feat CSVs, 6 *_s14_9feat.json) to
+data/raw_data_archive/s14_2026-11-25b/ (sha256 verified, 30 files). Gated controller: gate_jerk_budget_m_s3
+= 1.0 (offline replay of Nov 25 b gates: +82 ms median lag at 0.5 crossings, 265 vs 292 crossings; 1.5 gave
++50 ms, 3.0 almost no effect), damping_second_order_filter = True (2 Hz). Bounds unchanged (fine [40,200],
+gross [10,150]). Option 3 (relative slew limit) not added: would also change the force map vs Chen.
+
+### 2026-11-29 [finding] — Smoothness pilot (jerk budget 1.0 + 2nd-order filter): jerk down, SPARC not helped
+s14, 2026-11-29 13:57-14:16, 6 conditions x 2 arms, vs Nov 25 b (same bounds, no smoothing). Smoothing verified
+active: damping accel p99 6.5e3 vs 3.0e5 N s/m/s^2, damping rate p99 149 vs 300, gate differs from P by 0.05.
+Gated - Chen (Nov 29 | Nov 25 b): force -0.10 (4/6) | -0.02; force x time per m -2.8% (4/6) | -6.6% (6/6);
+progress +0.01 | +0.29 m; violations +0.64 | +0.26 /m; SPARC -0.13 (1/6) | +0.05; SPARC fine -0.21 (1/6) | -0.12;
+log10 DSJ -0.11 (5/6) | -0.02; gross speed gap +1.2 | +10.4 mm/s. Gated own SPARC unchanged vs Nov 25 b (-0.02);
+Chen improved (+0.16 SPARC, +0.27 m). All within the Chen-to-Chen session noise (SD SPARC 0.23, force 0.25 N).
+Script: scratchpad s14_9feat_eval/evaluate_s14_smooth_session.py.
+
+2026-11-29 [finding] — Power-law beta in the controllers (s14 Nov 29, Chen and Gated)
+- beta is not optimized: least-squares fit of log v vs log kappa over a 0.4 s window at 125 Hz, LPF alpha 0.05, clamped [0, 2/3]. The per-tick (500 Hz) search of paper (10) is over the tangential acceleration only (21-point grid, cost |a - a_prev_measured|^2); beta only sets |a_n| = v^2 kappa_target.
+- Online beta_hat: median 0.03 (Chen 0.029, Gated 0.027), p90 ~0.1, below 0.05 inversion floor >50% of moving time; fit R^2 median 0.12 (< 0.2 guidance ramp), guidance_weight mean 0.10. B = (1-w) bd I + w B_guided with ~5-9% anisotropy at 0.15 m/s, so the power-law branch barely changes damping in either arm.
+- Offline whole-trial fit (same rules): beta Chen 0.154, Gated 0.177 (Gated higher 5/6), R^2 0.43/0.46; gross beta ~0.05 with R^2 ~0.1 (ill-defined on straight segments).
+- Interpretation: online beta is likely attenuated toward 0 by noise in log kappa over a narrow window (errors-in-variables), untested. Gated's higher offline beta is expected by construction (damping rises where curvature is high), so beta is not a clean naturalness/smoothness metric here. Script: scratchpad s14_9feat_eval/evaluate_s14_beta_profile.py.
+
+2026-11-29 [assessment] — Review of two proposed tests (fine bounds [10,200]; filter isolation via enable_classifier_gating=False)
+- Verified: with fine [10,200], gross [10,150], the linear force map gives bd <= Chen for every force and P (equal at P=1 or F>=11). gating off -> bounds = damping_min/max (10/200), all shared scalar settings identical to ur5e_chen_vac_2d.py; the 2nd-order filter branch is independent of gating.
+- Local script already has fine [10,200] (mtime 23:16, after the Nov 29 pilot; pilot data bd_min max = 40).
+- Today's force: 0% of moving samples above 11 N or below 1 N; gross median 6.9 N, fine 5.0 N.
+- Change 1 vs current Gated (open loop on today's P and force): fine damping -9 N s/m (119 -> ~110); at fine speed 46 mm/s ~ -0.4 N in fine, ~ -0.2 N mean force if speed held (about the Chen-to-Chen SD 0.25 N). Nov 25 b precedent: relief went into speed. Gross damping today only -3.8 vs Chen though bounds allow ~ -20 at 7 N, so gate reach in gross is the bigger effort lever.
+- Advice: one session, arms A Chen / B gating off + filter / C gating on fine [10,200] + filter; counterbalanced order, >=2 reps, primary metrics fixed beforehand; new literal filenames for arm B; archive Nov 29 data first.
+
+2026-11-29 [plan] — Next s14 session protocol (proposed, not yet approved)
+- Arms: A ur5e_chen_vac_2d.py unchanged; B gaze script enable_classifier_gating=False (filter on); C gaze script gating on, fine [10,200], gross [10,150], jerk budget 1.0, 2nd-order filter 2 Hz.
+- Order per condition A B C C B A (2 reps, mirrored so linear learning cancels); 6 conditions = 36 trials of 60 s (max_runtime_s auto-stop), two sittings of 3 conditions. Fallback: 18 trials, one rep, 6 permutations of ABC across the 6 conditions.
+- Filenames: new literals with _rep1/_rep2 (C also _fine10, B _gating_off_filter); scripts have no overwrite guard. Archive Nov 29 session incl. calibrations first.
+
+2026-11-29 [action] — Archived the Nov 29 s14 smoothness pilot (12 ur5e + 12 tobii, 6 calibration JSONs) to data/raw_data_archive/s14_2026-11-29/, sha256 verified.
+
+2026-11-29 [output] — doc/s14_counterbalance_run_sheet.xlsx: 36-trial tickable run sheet (6 conditions x A B C C B A, _rep1/_rep2 literal filenames, C = _fine10). Built by scratchpad make_s14_run_sheet.py with stdlib (openpyxl not installed in any env).
+
+2026-11-29 [action] — Started running the 36-trial run sheet (doc/s14_counterbalance_run_sheet.xlsx); Claude edits script settings per trial on request. Trial 1 (narrow fine_gross, A Chen, rep1): Chen script output already set by user; calibration script -> narrow_fine_gross json.
+2026-11-29 [action] — Trials 1-2 recorded. Trial 3 (narrow fine_gross, C Gated fine10 rep1) set via scratchpad set_s14_trial.py (toggles active filename/model/calibration lines + gating flag).
+2026-11-29 [action] — Run sheet trials 1-18 recorded (first sitting done). Trial 19 set (wide fine_gross, A, calibrate).
+2026-11-29 [action] — All 36 run-sheet trials recorded (72 files present in data/raw_data, _rep1/_rep2 names). Not yet analyzed or archived.
+2026-11-29 [action] — Archived the 36-trial session (72 CSVs + 6 calibration JSONs) to data/raw_data_archive/s14_2026-11-29b/, sha256 verified.
+
+2026-11-29 [finding] — 36-trial s14 session (A Chen / B Chen+filter / C Gated fine [10,200] + filter), 6 conditions x 2 reps, paired over conditions (mean +-SE, n better/6)
+- Setup verified: B flag 0, bounds 10/200 fixed; C flag 1, bd_min 10, bd_max 150-200, correct model 12/12; damping accel p99 A 300k, B 2.7k, C 4.8k.
+- Filter (B-A): log10 DSJ -0.10 +-0.014 (6/6), DSJ fine -0.08 (6/6); SPARC -0.06 +-0.06, force +0.02, progress +0.03: no effort/SPARC effect.
+- Gating (C-B): mean force -0.31 N +-0.04 (-5.4%, 6/6), force*time/m -8.0% (6/6), progress +0.15 m (5/6), gross speed +4.5 mm/s, damping gross -11.3, fine -5.8; violations +0.19 +-0.20 (ns); SPARC fine -0.11 +-0.04 (2/6); DSJ ~0.
+- Total (C-A): force -5.1% 6/6, force*time/m -8.2% 6/6, progress +5.7% 6/6, DSJ -0.09 6/6, violations -0.10 ns, SPARC -0.13 +-0.08, SPARC fine -0.09 +-0.04 (1/6).
+- Within-session rep noise (rep2-rep1 SD): force 0.16 N, SPARC 0.23, SPARC fine 0.12. Fine floor 10 vs 40 (cross-session, Gated-Chen): force -0.29 vs -0.10, force*time -9.3 vs -3.7, progress +0.18 vs +0.01, violations -0.10 vs +0.64, SPARC fine -0.09 vs -0.21.
+- Script: scratchpad s14_9feat_eval/evaluate_s14_three_arm_session.py; one participant (s14, in training data).
+2026-11-29 [finding] — Significance, s14 three-arm session (paired t over 6 conditions, Holm over 9 metrics per contrast): significant = filter DSJ (p_holm 0.008); gating mean force -0.31 N (0.004), force*time/m (0.025); total force (0.006), force*time (0.013), DSJ (0.002). Not significant: violations, SPARC (fine-pass cost of gating raw p 0.049, Holm 0.34), progress (raw 0.04-0.06, Holm >0.25). One participant: within-subject only. Script: scratchpad s14_9feat_eval/test_s14_three_arm_significance.py.
+
+2026-11-30 [output] — Supervisor report page doc/html/s14_smoothing_report.html (+ s14_smoothing_report/fig1-6 PNGs from scratchpad make_s14_report_figures.py), published https://claude.ai/artifact/2EPg9uD7dbjkCAapeGp3Mp (private). Story: Sep SPARC problem -> damping FFT (no HF jitter) -> fine-entry speed swing -> smoothing pilot (jerk down, SPARC same) -> three-arm session (gating force -5.4% p 0.004, filter DSJ p 0.008, SPARC unchanged).
+
+### 2026-11-30 Analysis-ready datasets, s14 36-trial session (2026-11-29 b)
+- Action: wrote data/processed_data/s14_2026-11-29b_trial_level_dataset.csv (36 x 44), s14_2026-11-29b_pass_level_dataset.csv (829 rows: 406 fine, 423 gross passes; 716 >= 1 s) and s14_2026-11-29b_dataset_codebook.csv, via scratchpad s14_9feat_eval/make_s14_three_arm_datasets.py.
+- Decision: within-trial unit = fine/gross area pass, not fixed 1 s windows (SPARC/DSJ are defined per pass; trial sparc_fine/dsj_fine are pass means).
+- Check: pass means reproduce trial sparc_fine/gross and log10 dsj_fine/gross to 1e-15; violations sum equal 36/36; pass progress sums 0.004-0.125 m below trial totals (5 mm station rounding, ~2.7 mm per pass); direction clockwise in all 36 (signed area < 0, same sign as s14 manifest clockwise trial).
+- Note: damping_filter and classifier_gating not crossed (no gating without filter); pass rows nested in trials, one participant.
+
+### 2026-11-30 s14 2026-11-29b datasets: numbers only
+- Action: removed session column; replaced string columns by codes (controller_index 1 Chen, 2 Chen + filter, 3 Gated + filter; area_index 1 fine, 2 gross; shape/bandwidth/direction kept as paper index columns). Trial CSV 36 x 39, pass CSV 829 x 29, no non-numeric columns. Codebook updated.
+
+### 2026-11-30 [correction] s14 was NOT in the classifier training data
+- Earlier claim (report, 2026-11-29 entries) that s14 was in training was wrong: features_all_train_held_out_pear_shape_and_s14_new_*.csv has subjects 10-13, 15-18 and shapes ellipse, fine_gross only (held_out_criteria shape + subject 14).
+- Remaining caveats: 9 features selected with s14 and all shapes in the CV (small selection leak); s14 practiced from earlier sessions.
+- Action: report doc/html/s14_smoothing_report.html v4, 3 wording edits (subtitle, limits, next step).
+
+### 2026-11-30 [action] Explainer page: damping smoothing (2 Hz filter + gate jerk budget)
+- Confirmed in scripts/ur5e_gaze_assisted_chen_vac_2d.py: gate_jerk_budget_m_s3 1.0 (l.446), gate_speed_floor_m_s 0.01 (449), damping_second_order_filter True (453), damping_filter_frequency_hz 2.0 (456), slew cap 300 (505); limit_gate_rate l.1985 called at 2051 (skipped when gating off); filter_damping_second_order l.2106 called at 2156.
+- Output: doc/html/damping_smoothing_explained.html, published https://claude.ai/artifact/UsVSM2zzE8ePzLiNGm3AuY (private). Live JS step-response sim (150 to 50 N s/m, same equations, 500 Hz): peak b accel 150,000 slew vs 15,791 filter at 2 Hz; 90% time 0.30 vs 0.37 s; no overshoot.
+
+### 2026-11-30 [action] MATLAB plot: damping and P(Fine) before/after smoothing
+- Checked: Gated CSVs log bd_desired_Ns_m (force-map output, before filter) and bd_applied_Ns_m (after 2 Hz filter); fine_probability = classifier P before dead band / jerk budget; the gate itself is not a column but is exact from bd_max: gate = (bd_max - 150)/50 (bd_min not usable, both lower bounds 10). Nov 29 b wide fine_gross rep1: gate 0.006-0.999, mean |gate - P| 0.066.
+- Output: matlab/d_1130_plot_damping_and_gate_smoothing.m (2 figures, nothing written). Not run (MATLAB needs permission).
+
+### 2026-11-30 [action] Report v5: Fine-floor motivation table
+- Added user table (damping by force: Chen / Gaze fully Gross / Gaze fully Fine, pilot bounds Fine [40,200], Gross [10,150]) to Step 5 of doc/html/s14_smoothing_report.html, with a lead sentence and a note that Fine [10,200] equals Chen in every row. Values checked against the force map bd = U - (U - L)(F - 1)/10.
+
+### 2026-11-30 [action] Report v6: single-trial vs average labels
+- Each of the 6 figure captions in doc/html/s14_smoothing_report.html now starts with a bold label: fig1 FFT and fig3 filter = one trial; fig2 entry speed = average over steady fine entries of 6 trials per arm (25 Nov a/b); fig4-6 = average of all 36 trials.
+
+### 2026-11-30 [action] d_1030 FFT: band power between f1 and f2
+- matlab/d_1030_plot_metric_vs_time_chen_vs_gated.m: new setting power_band_hz = [0.5, 2]; prints band power per controller = sum of the one-sided window-corrected PSD (2 dt |X|^2 / sum(w^2)) over the band x bin width, its share of the total and its RMS. Formula checked in Python on a synthetic 10 sin(1 Hz) + 3 sin(4 Hz): 50.0 and 4.5 recovered, total = variance. Not run in MATLAB.
+
+### 2026-11-30 [action] d_1030: HSO instability index on the metric (default bd_applied)
+- User chose HSO (Ryu et al., via Kim & Yang 2021): per sliding window, sum |DFT| for f > 2 Hz / sum |DFT| all f. Added settings hso_window_s 1.0, hso_step_s 0.1, unstable_frequency_hz 2; window mean removed, DC excluded, Hann per use_hann_window (my choices, not confirmed from Ryu). Prints mean/median per controller, new figure HSO vs time.
+- Python cross-check, wide pear rep2, damping: A Chen 0.79, B Chen+filter 0.27, C Gated 0.23 (mean). On damping the index mostly reflects the 2 Hz filter; force is the signal HSO was made for. Exact Dimeas/Ryu formula not verified (paper not read).
+
+### 2026-11-30 [action] Force spectral power per arm, Memar & Esfahani 2018 Fig. 5 recipe
+- Paper (doc/literature_papers/EEG_correlates_..._frequency_domain_analysis.pdf, Haptics Symp. 2018): interaction force FFT, down-sampled 128 Hz, 2 s epochs, Hamming, 50% overlap, averaged periodograms; Fig. 5a unscaled dB, 5b scaled by DC ratio; I_R eq. 3 = sum P(wc..wm)/sum P(w0..wm), wm 10 Hz, wc individualized 0.5-4 Hz, mean 2.27 Hz. Signal assumed |F| (paper says interaction forces; DC scaling implies magnitude).
+- Finding (Python check, scratchpad s14_9feat_eval/check_memar_force_spectrum.py, 12 trials per arm, 29 Nov b): spectra of A/B/C overlap within 1 SD; B and C about 1-2 dB above A at 1-4 Hz; bump near 8 Hz in all arms. I_R needs per-epoch mean removal: DC kept gives 0.005 (Hamming leakage of mean force into 0.5-1 Hz), mean removed gives A 0.149, B 0.144, C 0.143 (paper range 0.1-0.25).
+- Output: matlab/d_1130_plot_force_spectral_power_chen_vs_gated.m (2 figures + printed I_R; PSD with DC kept for plots, I_R from mean-removed epochs). Not run in MATLAB.
+
+### 2026-11-30 [action] d_1130 damping script: windowed I_R, Gated vs Chen, one trial pair
+- matlab/d_1130_plot_damping_and_gate_smoothing.m: new read_chen_csv (Chen wide fine_gross rep1), settings index_window_s 2, index_overlap_fraction 0.5, cross_frequency_hz 2.27, max_index_frequency_hz 10, sample_rate_hz 128, trim_start_s 2; I_R of |F| per window (mean removed, Hamming) on the common grid (functions/common_time_interp_fun.m); third figure with both curves + dashed means. Python check of the same pair: 57 windows, Chen mean 0.241, Gated 0.202 (range 0.01-0.85). Not run in MATLAB.
+
+### 2026-11-30 [action] Windowed I_R moved to d_1030 (user redirect)
+- Reverted my I_R addition in matlab/d_1130_plot_damping_and_gate_smoothing.m to its prior content. Added to matlab/d_1030_plot_metric_vs_time_chen_vs_gated.m: settings index_window_s 2, index_overlap_fraction 0.5, cross_frequency_hz 2.27, max_index_frequency_hz 10, index_on_force true (|F|, else metric_column); I_R per window on the 500 Hz common grid after trim_start_s (mean removed, Hamming); figure with both curves + dashed means. Python check, current pair (B vs C wide pear rep2, |F|): 28 windows, 0.5 s step... see reply.
+
+### 2026-11-30 [action] d_1030: high-frequency and total band power (I_R numerator/denominator)
+- Per window: high = power omega_c..omega_m, total = power first nonzero bin..omega_m, in signal units^2 (2|X|^2/(N sum w^2)); I_R = high/total; printed means and a new 2-panel figure with dashed means. Not run in MATLAB.
+
+### 2026-11-30 [action] d_1030: HSO commented out (user: focus on interaction force)
+- HSO computation + print and HSO figure wrapped in %{ %} block comments (settings kept); I_R and band-power figures of |F| unchanged.
+
+### 2026-11-30 [action] d_1030: whole-trial band power (power_band_hz) commented out
+- Setting line and the PSD band-power block + print wrapped in comments; windowed high/total power of |F| (I_R parts) kept.
+
+### 2026-11-30 [action] d_1030: User Settings regrouped
+- Groups: 1 trials, 2 I_R of force (figs 4-5), 3 metric for figs 1-3, 4 shared (dt, trim); unused settings (max_frequency_hz, power_band_hz, HSO) moved to an "off for now" comment block. No logic change.
+
+### 2026-11-30 [action] d_1030: HFDR (high-frequency damping power ratio)
+- User named the I_R formula applied to damping "HFDR". New setting hfdr_column = bd_applied_Ns_m (bd_desired = before filter); same windows/bands as I_R; printed means + figure 6 with dashed means. Python check wide pear rep2 (own time grids) in reply. Not run in MATLAB.
+
+### 2026-11-30 [action] d_1030: HFDR has its own settings
+- New group 4: hfdr_column, hfdr_cross_frequency_hz 5, hfdr_window_s 2, hfdr_overlap_fraction 0.5, hfdr_max_frequency_hz 10; HFDR windows/bands/time axis computed from these (hfdr_*), I_R (group 3) unchanged; shared group renumbered 5.
+
+### 2026-11-30 [action] d_1030 figure 1 -> 2x3 with damping spectral power
+- Third column: Welch PSD of hfdr_column damping (HFDR windows, Hamming, window mean removed), dB re 1 (N s/m)^2/Hz vs log frequency, dashed xline at hfdr_cross_frequency_hz; Chen top, Gated bottom, linked axes (like Fig. 6 top row of Memar & Esfahani 2018). Not run in MATLAB.
+
+### 2026-11-30 [action] d_1030 HFDR figure: fine-area shading
+- New setting shape_code (both trials). Fine mask per trial from coppeliasim x/y on the common grid via functions/fine_mask_fun.m; HFDR figure split into Chen (top) / Gated (bottom) panels, each shaded light gray over its own fine intervals (one patch), linked axes, dashed means. Reason for split: the two trials are in the fine area at different times. Not run in MATLAB.
+
+### 2026-11-30 [action] d_1030 figure 7: force |F| version of figure 1
+- 2x3: |F| vs time, whole-trial FFT amplitude (trim, mean removed, use_hann_window), Welch PSD dB re 1 N^2/Hz vs log f with the I_R windows (index_*) and xline at cross_frequency_hz; Chen top, Gated bottom, linked axes. Added last so existing figure numbers stay. Not run in MATLAB.
+
+### 2026-11-30 [action] d_1030: force figure moved to figure 4; I_R figure shaded
+- Order now: 1 metric time/FFT/PSD, 2 diff, 3 metric vs force, 4 force time/FFT/PSD, 5 I_R (Chen/Gated panels, fine-area shading like HFDR), 6 I_R band powers, 7 HFDR (shaded). Fine masks computed once before the figures. Comments/settings renumbered. Not run in MATLAB.
+
+### 2026-11-30 [finding] I_R of |F| for all 36 trials (d_1030 fig. 5 settings: wc 2.0 Hz, 2 s, 50%, wm 10 Hz)
+- Script: scratchpad s14_9feat_eval/ir_fine_gross_all_trials.py -> out/s14_ir_windows.csv. Trial mean I_R: A 0.269, B 0.277, C 0.256. Paired over 6 conditions: C-B -0.021 (6/6 lower), C-A -0.013 (5/6), B-A +0.009; C has higher total (slow) power (+0.03/+0.10 N2) and similar or higher high power, so lower ratio comes from the denominator. Condition dominates (wide ellipse ~0.14, narrow pear ~0.35). Windows: within-trial SD ~0.19, range 0.01-0.98. Fine vs gross: pooled fine > gross is a shape-composition effect (fine_gross has ~no gross windows, wide ellipse few fine); within trials with both areas fine - gross ~0 (A +0.0005 5/10, B -0.002 4/10, C +0.018 3/8); absolute high and total power 8-13x larger in fine windows in all arms.
+
+### 2026-12-01 [action] New simple force-only frequency script
+- matlab/d_1201_plot_force_frequency_chen_vs_gated.m: Chen (arm A) vs Gated, wide pear rep2; |F| on common grid (functions/common_time_interp_fun.m), 2 s trim; one 2x3 figure: time, whole-trial FFT amplitude (Hann, mean removed), Welch PSD dB (2 s Hamming, 50%, per-window mean removed) on log f with omega_c line. Flat style, no toggles; base for on-demand additions. Not run in MATLAB.
+
+### 2026-12-01 [action+finding] Individualized omega_c (Memar & Esfahani 2018, Sec. III-B) in d_1201
+- matlab/d_1201_plot_force_frequency_chen_vs_gated.m: per-window power kept; for omega_c in 0.5:0.25:4 Hz, window I_R (omega_m 10 Hz), one-way ANOVA F (manual, Chen vs Gated windows), omega_c = argmax F; printed; figure 2 F vs omega_c; individual omega_c line added to the PSD panels. Flagged: using Chen vs Gated to pick omega_c and then comparing them is circular; method needs a known difficulty contrast.
+- Python check, 12 Chen-Gated pairs (A vs C), 57 windows each: omega_c 0.75 (1), 1.25 (2), 2.25 (1), 3.75 (8, upper edge, F still rising); peak F 0.07-6.7, only 2/12 above F(1,112) 0.05 critical 3.9 (and windows overlap). Default pair wide pear rep2: 3.75 Hz, F 2.9. 0.5 Hz candidate degenerate (I_R = 1); 0.25 steps tie in pairs with 0.5 Hz bins. Conclusion: no stable individual omega_c from Chen vs Gated for s14.

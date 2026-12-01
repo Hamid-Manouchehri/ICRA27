@@ -1,7 +1,7 @@
 %% Replay one Gated trial: a logged feature over time and on the shape.
-% Top: TCP path on the shape band, colored by the feature value the
-% controller logged (black dot = TCP now). Bottom: the feature vs time,
-% gray = fine area (fine_mask_fun), red line = replay time.
+% Top: TCP path on the shape band, colored by the logged feature after a
+% moving mean (black dot = TCP now). Bottom: the feature vs time (light
+% blue = as logged), gray = fine area (fine_mask_fun), red line = now.
 %
 % Inputs:
 %   - data/trial_manifest.csv (shape_obj and offset of the shape)
@@ -25,14 +25,16 @@ data_directory = fullfile(script_directory, '..', 'data');
 
 %% User Setting
 subject_id = 14;  % 14 (9-feature session, 2026-11-25)
-shape = "ellipse";  % ellipse, pear, fine_gross
+shape = "fine_gross";  % ellipse, pear, fine_gross
 bandwidth = "wide";  % narrow, wide
-feature_column = "gaze_gaze_speed_lag1_autocorrelation";  % logged column:
+feature_column = "joint_mean_lookahead_distance";  % logged column:
 % gaze_gaze_path_efficiency, gaze_gaze_speed_lag1_autocorrelation,
 % gaze_p90_gaze_ee_distance, robot_speed_lag1_autocorrelation,
 % robot_std_curvature, robot_power_law_r2,
 % robot_mean_heading_rate_last_0p3s, joint_mean_velocity_cosine_similarity,
 % joint_mean_lookahead_distance, fine_probability, bd_applied_Ns_m
+moving_average_window_s = 0.5;  % moving mean of the feature [s], 0 = off
+moving_average_past_only = true;  % false = centered (uses future samples)
 
 time_window_s = [0, Inf];  % replayed part of the trial [s]
 playback_speed = 2;  % 1 = real time
@@ -60,8 +62,20 @@ T = readtable(read_robot_csv);
 time_s = T.time_s - T.time_s(1);
 x_m = T.coppeliasim_x_m;
 y_m = T.coppeliasim_y_m;
-value = T.(feature_column);
 dt_s = median(diff(time_s));
+raw_value = T.(feature_column);
+
+% Moving mean; NaN samples (before the first update) are skipped.
+window_samples = max(1, round(moving_average_window_s / dt_s));
+if moving_average_past_only
+    value = movmean(raw_value, [window_samples - 1, 0], 'omitnan');
+    smoothing_label = sprintf('%g s moving mean, past only', ...
+        moving_average_window_s);
+else
+    value = movmean(raw_value, window_samples, 'omitnan');
+    smoothing_label = sprintf('%g s moving mean, centered', ...
+        moving_average_window_s);
+end
 
 % Shape band in the CoppeliaSim frame.
 [outer_xy_m, inner_xy_m] = read_shape_band_obj(read_shape_obj, 5e-4);
@@ -80,7 +94,8 @@ first_index = find(time_s >= time_window_s(1), 1);
 last_index = find(time_s <= time_window_s(2), 1, 'last');
 shown = first_index:last_index;
 value_limits = [min(value(shown)), max(value(shown))];
-y_limits = value_limits + [-0.05, 0.05] * diff(value_limits);
+raw_limits = [min(raw_value(shown)), max(raw_value(shown))];
+y_limits = raw_limits + [-0.05, 0.05] * diff(raw_limits);
 
 %% Plot
 figure('Name', sprintf('replay_%s_s%d_%s_%s', feature_column, ...
@@ -100,7 +115,7 @@ xlim([min(outer_xy_m(:, 1)), max(outer_xy_m(:, 1))] + [-0.01, 0.01]);
 ylim([min(outer_xy_m(:, 2)), max(outer_xy_m(:, 2))] + [-0.01, 0.01]);
 caxis(value_limits);
 color_bar = colorbar;
-color_bar.Label.String = feature_column;
+color_bar.Label.String = feature_column + ", " + smoothing_label;
 color_bar.Label.Interpreter = 'none';
 xlabel('x [m]');
 ylabel('y [m]');
@@ -114,17 +129,20 @@ for s = 1:numel(fine_first)
         fine_last(s), fine_first(s)])', y_limits([1, 1, 2, 2]), ...
         [0.9, 0.9, 0.9], 'EdgeColor', 'none');
 end
-whole_line = plot(time_s(shown), value(shown), 'Color', [0.6, 0.6, 0.6]);
+raw_line = plot(time_s(shown), raw_value(shown), 'Color', [0.7, 0.8, 1]);
+whole_line = plot(time_s(shown), value(shown), 'Color', [0.5, 0.5, 0.5]);
 played_line = plot(NaN, NaN, 'b');
 time_line = plot(time_s([first_index, first_index]), y_limits, 'r');
 xlim(time_s([first_index, last_index]));
 ylim(y_limits);
 xlabel('time [s]');
 ylabel(feature_column, 'Interpreter', 'none');
+title(smoothing_label);
 grid on;
-legend([fine_patch, whole_line, played_line, time_line], ...
-    {'fine area (fine_mask_fun)', 'whole trial', 'replayed', 'now'}, ...
-    'Interpreter', 'none', 'Location', 'eastoutside');
+legend([fine_patch, raw_line, whole_line, played_line, time_line], ...
+    {'fine area (fine_mask_fun)', 'as logged', 'moving mean, whole trial', ...
+    'moving mean, replayed', 'now'}, 'Interpreter', 'none', ...
+    'Location', 'eastoutside');
 
 for i = first_index:frame_step_samples:last_index
     if ~ishandle(cursor)

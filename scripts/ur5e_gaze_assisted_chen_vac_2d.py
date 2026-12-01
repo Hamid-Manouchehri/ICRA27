@@ -280,12 +280,36 @@ write_data_csv_path = (
     Path(__file__).resolve().parent.parent /
     "data" /
     "raw_data" /
-    "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_ellipse_and_s14_on_narrow_ellipse_shape.csv"  # 4 
-    # "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_fine_gross_and_s14_on_narrow_fine_gross_shape.csv"  # 5
-    # "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_ellipse_and_s14_on_wide_ellipse_shape.csv"  # 1
-    # "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_fine_gross_and_s14_on_wide_fine_gross_shape.csv"  # 3
-    # "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_pear_and_s14_on_narrow_pear_shape.csv"  # 2
-    # "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_pear_and_s14_on_wide_pear_shape.csv"  # 6
+    "ur5e_gaze_assisted_chen_vac_2d_gating_off_filter_wide_pear_shape_s14_rep2.csv"
+    # "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_pear_and_s14_on_wide_pear_shape_fine10_rep2.csv"
+    # "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_pear_and_s14_on_wide_pear_shape_fine10_rep1.csv"
+    # "ur5e_gaze_assisted_chen_vac_2d_gating_off_filter_wide_pear_shape_s14_rep1.csv"
+    # "ur5e_gaze_assisted_chen_vac_2d_gating_off_filter_narrow_ellipse_shape_s14_rep2.csv"
+    # "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_ellipse_and_s14_on_narrow_ellipse_shape_fine10_rep2.csv"
+    # "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_ellipse_and_s14_on_narrow_ellipse_shape_fine10_rep1.csv"
+    # "ur5e_gaze_assisted_chen_vac_2d_gating_off_filter_narrow_ellipse_shape_s14_rep1.csv"
+    # "ur5e_gaze_assisted_chen_vac_2d_gating_off_filter_wide_fine_gross_shape_s14_rep2.csv"
+    # "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_fine_gross_and_s14_on_wide_fine_gross_shape_fine10_rep2.csv"
+    # "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_fine_gross_and_s14_on_wide_fine_gross_shape_fine10_rep1.csv"
+    # "ur5e_gaze_assisted_chen_vac_2d_gating_off_filter_wide_fine_gross_shape_s14_rep1.csv"
+    # "ur5e_gaze_assisted_chen_vac_2d_gating_off_filter_narrow_pear_shape_s14_rep2.csv"
+    # "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_pear_and_s14_on_narrow_pear_shape_fine10_rep2.csv"
+    # "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_pear_and_s14_on_narrow_pear_shape_fine10_rep1.csv"
+    # "ur5e_gaze_assisted_chen_vac_2d_gating_off_filter_narrow_pear_shape_s14_rep1.csv"
+    # "ur5e_gaze_assisted_chen_vac_2d_gating_off_filter_wide_ellipse_shape_s14_rep2.csv"
+    # "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_ellipse_and_s14_on_wide_ellipse_shape_fine10_rep2.csv"
+    # "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_ellipse_and_s14_on_wide_ellipse_shape_fine10_rep1.csv"
+    # "ur5e_gaze_assisted_chen_vac_2d_gating_off_filter_wide_ellipse_shape_s14_rep1.csv"
+    # "ur5e_gaze_assisted_chen_vac_2d_gating_off_filter_narrow_fine_gross_shape_s14_rep2.csv"
+    # "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_fine_gross_and_s14_on_narrow_fine_gross_shape_fine10_rep2.csv"
+    # "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_fine_gross_and_s14_on_narrow_fine_gross_shape_fine10_rep1.csv"
+    # "ur5e_gaze_assisted_chen_vac_2d_gating_off_filter_narrow_fine_gross_shape_s14_rep1.csv"  # trial 2
+    # "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_pear_and_s14_on_wide_pear_shape_rep1.csv"  # 6
+    # "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_ellipse_and_s14_on_narrow_ellipse_shape_rep1.csv"  # 4
+    # "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_fine_gross_and_s14_on_narrow_fine_gross_shape_rep1.csv"  # 5
+    # "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_ellipse_and_s14_on_wide_ellipse_shape_rep1.csv"  # 1
+    # "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_fine_gross_and_s14_on_wide_fine_gross_shape_rep1.csv"  # 3
+    # "ur5e_gaze_assisted_chen_vac_2d_9feat_held_out_pear_and_s14_on_narrow_pear_shape_rep1.csv"  # 2
 )
 
 # TODO Tobii output CSV path [file path]; one row per Tobii callback.
@@ -295,19 +319,43 @@ tobii_data_csv_path = (
     Path(__file__).resolve().parent.parent /
     "data" /
     "raw_data" /
-    "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_ellipse_and_s14_on_narrow_ellipse_shape.csv"  # 4
-    # "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_fine_gross_and_s14_on_narrow_fine_gross_shape.csv"  # 5
-    # "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_ellipse_and_s14_on_wide_ellipse_shape.csv"  # 1 
-    # "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_fine_gross_and_s14_on_wide_fine_gross_shape.csv"  # 3
-    # "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_pear_and_s14_on_narrow_pear_shape.csv"  # 2
-    # "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_pear_and_s14_on_wide_pear_shape.csv"  # 6
+    "tobii_gaze_assisted_chen_vac_2d_gating_off_filter_wide_pear_shape_s14_rep2.csv"
+    # "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_pear_and_s14_on_wide_pear_shape_fine10_rep2.csv"
+    # "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_pear_and_s14_on_wide_pear_shape_fine10_rep1.csv"
+    # "tobii_gaze_assisted_chen_vac_2d_gating_off_filter_wide_pear_shape_s14_rep1.csv"
+    # "tobii_gaze_assisted_chen_vac_2d_gating_off_filter_narrow_ellipse_shape_s14_rep2.csv"
+    # "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_ellipse_and_s14_on_narrow_ellipse_shape_fine10_rep2.csv"
+    # "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_ellipse_and_s14_on_narrow_ellipse_shape_fine10_rep1.csv"
+    # "tobii_gaze_assisted_chen_vac_2d_gating_off_filter_narrow_ellipse_shape_s14_rep1.csv"
+    # "tobii_gaze_assisted_chen_vac_2d_gating_off_filter_wide_fine_gross_shape_s14_rep2.csv"
+    # "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_fine_gross_and_s14_on_wide_fine_gross_shape_fine10_rep2.csv"
+    # "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_fine_gross_and_s14_on_wide_fine_gross_shape_fine10_rep1.csv"
+    # "tobii_gaze_assisted_chen_vac_2d_gating_off_filter_wide_fine_gross_shape_s14_rep1.csv"
+    # "tobii_gaze_assisted_chen_vac_2d_gating_off_filter_narrow_pear_shape_s14_rep2.csv"
+    # "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_pear_and_s14_on_narrow_pear_shape_fine10_rep2.csv"
+    # "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_pear_and_s14_on_narrow_pear_shape_fine10_rep1.csv"
+    # "tobii_gaze_assisted_chen_vac_2d_gating_off_filter_narrow_pear_shape_s14_rep1.csv"
+    # "tobii_gaze_assisted_chen_vac_2d_gating_off_filter_wide_ellipse_shape_s14_rep2.csv"
+    # "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_ellipse_and_s14_on_wide_ellipse_shape_fine10_rep2.csv"
+    # "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_ellipse_and_s14_on_wide_ellipse_shape_fine10_rep1.csv"
+    # "tobii_gaze_assisted_chen_vac_2d_gating_off_filter_wide_ellipse_shape_s14_rep1.csv"
+    # "tobii_gaze_assisted_chen_vac_2d_gating_off_filter_narrow_fine_gross_shape_s14_rep2.csv"
+    # "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_fine_gross_and_s14_on_narrow_fine_gross_shape_fine10_rep2.csv"
+    # "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_fine_gross_and_s14_on_narrow_fine_gross_shape_fine10_rep1.csv"
+    # "tobii_gaze_assisted_chen_vac_2d_gating_off_filter_narrow_fine_gross_shape_s14_rep1.csv"  # trial 2
+    # "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_pear_and_s14_on_wide_pear_shape_rep1.csv"  # 6
+    # "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_ellipse_and_s14_on_narrow_ellipse_shape_rep1.csv"  # 4
+    # "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_fine_gross_and_s14_on_narrow_fine_gross_shape_rep1.csv"  # 5
+    # "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_ellipse_and_s14_on_wide_ellipse_shape_rep1.csv"  # 1 
+    # "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_fine_gross_and_s14_on_wide_fine_gross_shape_rep1.csv"  # 3
+    # "tobii_gaze_assisted_chen_vac_2d_9feat_held_out_pear_and_s14_on_narrow_pear_shape_rep1.csv"  # 2
 )
 
 # --- Classifier-gated damping bounds (the addition over Chen) ---
 # TODO bool; False runs the unmodified Chen baseline on
 # damping_min_n_s_m/damping_max_n_s_m below -- the benchmark's control
 # arm, same binary, same logging.
-enable_classifier_gating = True
+enable_classifier_gating = False
 
 # TODO the bundle written by train_logistic_regression.py's
 # write_model_file (scaler + model + feature_columns). That script
@@ -318,8 +366,8 @@ read_model_joblib_path = (
     Path(__file__).resolve().parent.parent /
     "data" /
     "models" / 
-    "logistic_regression_held_out_ellipse_shape_and_s14_new_family9_W_1s_step_0p1s_lead_0s_hostclock.joblib"  # subject WAS part of training data
-    # "logistic_regression_held_out_pear_shape_and_s14_new_family9_W_1s_step_0p1s_lead_0s_hostclock.joblib"  # subject WAS part of training data
+    # "logistic_regression_held_out_ellipse_shape_and_s14_new_family9_W_1s_step_0p1s_lead_0s_hostclock.joblib"  # subject WAS part of training data
+    "logistic_regression_held_out_pear_shape_and_s14_new_family9_W_1s_step_0p1s_lead_0s_hostclock.joblib"  # subject WAS part of training data
     # "logistic_regression_held_out_fine_gross_shape_and_s14_new_family9_W_1s_step_0p1s_lead_0s_hostclock.joblib"  # subject WAS part of training data
 
 )
@@ -332,10 +380,10 @@ read_calibration_json_path = (
     Path(__file__).resolve().parent.parent /
     "data" /
     "calibrations" /
-    "tobii_coppelia_reference_calibration_narrow_ellipse_shape_counter_clockwise_s14_9feat.json"
+    # "tobii_coppelia_reference_calibration_narrow_ellipse_shape_counter_clockwise_s14_9feat.json"
     # "tobii_coppelia_reference_calibration_wide_ellipse_shape_counter_clockwise_s14_9feat.json"
     # "tobii_coppelia_reference_calibration_narrow_pear_shape_counter_clockwise_s14_9feat.json"
-    # "tobii_coppelia_reference_calibration_wide_pear_shape_counter_clockwise_s14_9feat.json"
+    "tobii_coppelia_reference_calibration_wide_pear_shape_counter_clockwise_s14_9feat.json"
     # "tobii_coppelia_reference_calibration_narrow_fine_gross_shape_counter_clockwise_s14_9feat.json"
     # "tobii_coppelia_reference_calibration_wide_fine_gross_shape_counter_clockwise_s14_9feat.json"
 
@@ -345,7 +393,7 @@ read_calibration_json_path = (
 # Fine is precise/slow so it belongs HIGHER than Gross -- paper (7)
 # maps a small force onto the upper bound. bd_min/bd_max interpolate
 # between these two pairs by P(Fine).
-fine_damping_bounds_n_s_m = [80.0, 200.0]
+fine_damping_bounds_n_s_m = [10.0, 200.0]
 gross_damping_bounds_n_s_m = [10.0, 150.0]
 
 # TODO sham arm: None uses the model; a float in [0, 1] freezes P(Fine)
@@ -395,14 +443,14 @@ gate_dead_band = 0.0
 # TODO jerk budget for gate-driven bound changes [m/s^3], None = off.
 # The gate moves at most budget * M / (|v| * gap) per s, gap = larger
 # Fine-Gross bound difference. 3.0 = the slew limit's jerk at 50 mm/s.
-gate_jerk_budget_m_s3 = None
+gate_jerk_budget_m_s3 = 1.0
 
 # TODO speed floor in that limit [m/s], > 0.
 gate_speed_floor_m_s = 0.01
 
 # TODO False = linear slew limit on bd (paper); True = critically damped
 # second-order filter on bd, rate still capped by the slew limit.
-damping_second_order_filter = False
+damping_second_order_filter = True
 
 # TODO natural frequency of that filter [Hz], 0.5 to 7.
 damping_filter_frequency_hz = 2.0
